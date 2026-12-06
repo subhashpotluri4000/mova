@@ -1,0 +1,180 @@
+// ── App shell ────────────────────────────────────────────────
+.ap-shell {
+  min-height: 100%;
+  display: flex;
+}
+
+// Sidebar ------------------------------------------------------
+.ap-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1040;
+  width: var(--ap-sidebar-w);
+  background: var(--ap-surface);
+  border-right: 1px solid var(--ap-border);
+  display: flex;
+  flex-direction: column;
+  transition: width var(--ap-dur-slow) var(--ap-ease), transform var(--ap-dur-slow) var(--ap-ease);
+
+  &__brand {
+    height: var(--ap-topbar-h);
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0 1.15rem;
+    flex-shrink: 0;
+  }
+  &__logo {
+    width: 34px; height: 34px; flex-shrink: 0;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #6366f1 0%, #4338ca 100%);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 4px 10px -2px rgba(79, 70, 229, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  &__name { font-weight: 650; color: var(--ap-text); letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+  &__sub { font-size: 0.72rem; color: var(--ap-text-3); white-space: nowrap; }
+
+  &__scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0.4rem 0.75rem 1rem; }
+
+  &__label {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
+    color: var(--ap-text-4); padding: 1rem 0.65rem 0.4rem; white-space: nowrap;
+  }
+
+  &__footer { border-top: 1px solid var(--ap-border); padding: 0.75rem; flex-shrink: 0; }
+  &__user {
+    display: flex; align-items: center; gap: 0.65rem; padding: 0.5rem; border-radius: var(--ap-r-md);
+    background: var(--ap-surface-2); min-width: 0;
+  }
+}
+
+.ap-nav-item {
+  position: relative;
+  display: flex; align-items: center; gap: 0.75rem;
+  height: 40px; padding: 0 0.7rem; margin-bottom: 2px;
+  border-radius: var(--ap-r-md);
+  color: var(--ap-text-3); font-weight: 500; white-space: nowrap;
+  transition: background-color var(--ap-dur-fast) var(--ap-ease), color var(--ap-dur-fast) var(--ap-ease);
+
+  svg { flex-shrink: 0; transition: color var(--ap-dur-fast) var(--ap-ease); }
+  &:hover { background: var(--ap-surface-2); color: var(--ap-text); }
+  &.active {
+    background: var(--ap-primary-50); color: var(--ap-primary-700);
+    svg { color: var(--ap-primary); }
+    &::before {
+      content: ''; position: absolute; left: -0.75rem; top: 9px; bottom: 9px; width: 3px;
+      border-radius: 0 3px 3px 0; background: var(--ap-primary);
+    }
+  }
+  &__dot { width: 8px; height: 8px; border-radius: 3px; flex-shrink: 0; margin: 0 5px; }
+  &__text { overflow: hidden; text-overflow: ellipsis; }
+}
+
+// Collapsed rail (desktop only)
+.ap-shell.is-collapsed {
+  .ap-sidebar { width: var(--ap-sidebar-w-collapsed); }
+  .ap-main { margin-left: var(--ap-sidebar-w-collapsed); }
+  .ap-sidebar__name, .ap-sidebar__sub, .ap-sidebar__label, .ap-nav-item__text, .ap-sidebar__user-meta,
+  .ap-sidebar__projects { display: none; }
+  .ap-sidebar__brand { padding: 0 1.1rem; }
+  .ap-sidebar__scroll { padding-top: 1rem; }
+  .ap-nav-item { justify-content: center; padding: 0; }
+  .ap-sidebar__user { justify-content: center; padding: 0.4rem; background: transparent; }
+  .ap-sidebar__collapse-label { display: none; }
+  .ap-nav-item.active::before { left: -0.75rem; }
+}
+
+// Main column ---------------------------------------------------
+.ap-main {
+  flex: 1; min-width: 0;
+  margin-left: var(--ap-sidebar-w);
+  display: flex; flex-direction: column; min-height: 100vh;
+  transition: margin-left var(--ap-dur-slow) var(--ap-ease);
+}
+
+.ap-topbar {
+  position: sticky; top: 0; z-index: 1020;
+  height: var(--ap-topbar-h);
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0 1.5rem;
+  background: rgba(250, 250, 249, 0.82);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--ap-border);
+  &__spacer { flex: 1; }
+}
+
+.ap-content {
+  flex: 1; width: 100%; max-width: 1440px; margin: 0 auto;
+  padding: 1.75rem 1.5rem 3rem;
+  animation: ap-page-in var(--ap-dur-slow) var(--ap-ease) both;
+}
+
+@keyframes ap-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+// Mobile bottom tab bar ----------------------------------------
+.ap-bottomnav {
+  display: none;
+  position: fixed; inset: auto 0 0 0; z-index: 1030;
+  height: calc(var(--ap-bottomnav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-top: 1px solid var(--ap-border);
+  justify-content: space-around; align-items: stretch;
+
+  &__item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 0.68rem; font-weight: 500; color: var(--ap-text-3);
+    background: none; border: 0; padding: 0;
+    &.active { color: var(--ap-primary); }
+    svg { transition: transform var(--ap-dur) var(--ap-ease); }
+    &.active svg { transform: translateY(-1px) scale(1.06); }
+  }
+}
+
+.ap-scrim {
+  display: none;
+  position: fixed; inset: 0; z-index: 1035; background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(2px);
+  animation: ap-fade var(--ap-dur) var(--ap-ease) both;
+}
+@keyframes ap-fade { from { opacity: 0; } to { opacity: 1; } }
+
+// ── Responsive: below 992px the sidebar becomes a drawer ────────
+@media (max-width: 991.98px) {
+  .ap-sidebar {
+    transform: translateX(-102%);
+    width: min(300px, 84vw);
+    box-shadow: var(--ap-shadow-lg);
+  }
+  .ap-shell.is-drawer-open {
+    .ap-sidebar { transform: none; }
+    .ap-scrim { display: block; }
+  }
+  // Ignore the desktop "collapsed" state on small screens
+  .ap-shell.is-collapsed {
+    .ap-sidebar { width: min(300px, 84vw); }
+    .ap-main { margin-left: 0; }
+    .ap-sidebar__name, .ap-sidebar__sub, .ap-sidebar__label, .ap-nav-item__text, .ap-sidebar__user-meta,
+    .ap-sidebar__projects { display: revert; }
+    .ap-nav-item { justify-content: flex-start; padding: 0 0.7rem; }
+    .ap-sidebar__user { justify-content: flex-start; background: var(--ap-surface-2); }
+  }
+  .ap-main { margin-left: 0 !important; }
+  .ap-topbar { padding: 0 1rem; }
+  .ap-content { padding: 1.25rem 1rem calc(var(--ap-bottomnav-h) + 2rem); }
+  .ap-bottomnav { display: flex; }
+}
+
+@media (max-width: 575.98px) {
+  h1 { font-size: 1.4rem; }
+}
+
+// MOVA wordmark
+.ap-wordmark { font-weight: 750; letter-spacing: 0.16em; line-height: 1.1; white-space: nowrap; }
+.ap-sidebar__name.ap-wordmark { letter-spacing: 0.16em; }

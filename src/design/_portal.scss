@@ -1,0 +1,49 @@
+// ── Module C: Client Portal (Phase 3) ──────────────────────────────────────
+
+// Four-stage board. Desktop: 4 columns. Tablet: 2×2. Phone: one stage at a time, chosen with tabs.
+.ap-pboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; align-items: start; }
+@media (max-width: 1199.98px) { .ap-pboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) { .ap-pboard { grid-template-columns: minmax(0, 1fr); } .ap-pcol:not(.is-active) { display: none; } .ap-pcol .ap-pcol__head { display: none; } }
+.ap-pboard-tabs { display: none; margin-bottom: 0.75rem; overflow-x: auto; }
+@media (max-width: 767.98px) { .ap-pboard-tabs { display: block; } }
+
+.ap-pcol {
+  background: var(--ap-surface-2); border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); display: flex; flex-direction: column; min-height: 140px; min-width: 0;
+  &__head { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 0.9rem 0.2rem; h3 { font-size: 0.85rem; font-weight: 650; margin: 0; } }
+  &__dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; display: inline-block; }
+  &__help { color: var(--ap-text-3); font-size: 0.76rem; padding: 0 0.9rem 0.4rem; margin: 0; }
+  &__body { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.4rem 0.65rem 0.8rem; flex: 1; }
+  &__empty { border: 1.5px dashed var(--ap-border-strong); border-radius: var(--ap-r-md); color: var(--ap-text-4); font-size: 0.8rem; text-align: center; padding: 1.4rem 0.5rem; }
+}
+
+.ap-pcard {
+  background: var(--ap-surface); border: 1px solid var(--ap-border); border-radius: var(--ap-r-md); box-shadow: var(--ap-shadow-xs); min-width: 0;
+  transition: box-shadow var(--ap-dur-fast) var(--ap-ease), border-color var(--ap-dur-fast) var(--ap-ease);
+  &:hover { box-shadow: var(--ap-shadow-md); border-color: var(--ap-border-strong); }
+  &.is-review { border-color: var(--ap-warning); box-shadow: 0 0 0 1px var(--ap-warning-soft); }
+  &__main { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 0.75rem 0.8rem; border-radius: var(--ap-r-md); outline: none; min-width: 0;
+    &:focus-visible { box-shadow: var(--ap-ring); } }
+  &__title { font-weight: 600; font-size: 0.9rem; line-height: 1.35; color: var(--ap-text); overflow-wrap: anywhere; }
+  &__desc { color: var(--ap-text-3); font-size: 0.8rem; margin-top: 0.25rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  &__cta { margin: 0 0.8rem 0.75rem; }
+}
+
+// Review block + stage overview + attachments
+.ap-review { border: 1px solid var(--ap-warning); background: var(--ap-warning-soft); border-radius: var(--ap-r-lg); padding: 1rem 1.1rem; }
+.ap-stage { border: 1px solid var(--ap-border); border-radius: var(--ap-r-md); padding: 0.8rem 0.9rem; height: 100%; background: var(--ap-surface); min-width: 0; }
+.ap-attach { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.4rem;
+  li { display: flex; align-items: center; gap: 0.55rem; border: 1px solid var(--ap-border); border-radius: var(--ap-r-md); padding: 0.5rem 0.7rem; background: var(--ap-surface-2); font-size: 0.84rem; min-width: 0; svg { color: var(--ap-text-3); flex-shrink: 0; } } }
+.ap-banner--action { border-color: var(--ap-warning); }
+
+// Client activity feed icons and quoted notes (also used for staff views of client feedback)
+.ap-feed__icon { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--ap-surface-3); color: var(--ap-text-3);
+  &--approved, &--milestone { background: var(--ap-success-soft); color: var(--ap-success); }
+  &--review, &--changes { background: var(--ap-warning-soft); color: var(--ap-warning); }
+  &--progress { background: var(--ap-info-soft); color: var(--ap-info); }
+  &--update { background: var(--ap-primary-50); color: var(--ap-primary); } }
+.ap-feed__quote { margin: 0.35rem 0 0.1rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ap-border-strong); background: var(--ap-surface-2); border-radius: 0 var(--ap-r-md) var(--ap-r-md) 0; color: var(--ap-text-2); font-size: 0.84rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+// Internal side: client feedback is hard to miss
+.ap-task__cr { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 600; color: var(--ap-warning); background: var(--ap-warning-soft); border-radius: 999px; padding: 0.15rem 0.5rem; margin: -0.2rem 0 0.5rem; }
+.ap-callout { border-radius: var(--ap-r-lg); padding: 0.85rem 1rem; overflow-wrap: anywhere;
+  &--warning { background: var(--ap-warning-soft); border: 1px solid var(--ap-warning); } }

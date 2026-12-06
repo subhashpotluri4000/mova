@@ -1,0 +1,51 @@
+// ── Project listing, cards, overview, members (Phase 1) ─────────
+.ap-filters {
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.1rem;
+  &__search { position: relative; flex: 1 1 260px; max-width: 380px; .form-control { padding-left: 2.35rem; height: 40px; } svg { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--ap-text-4); pointer-events: none; } }
+  .form-select { height: 40px; width: auto; min-width: 150px; }
+}
+@media (max-width: 575.98px) { .ap-filters__search { max-width: none; flex-basis: 100%; } .ap-filters .form-select { flex: 1 1 140px; } }
+
+.ap-proj-card {
+  position: relative; height: 100%; display: flex; flex-direction: column; padding: 1.15rem 1.2rem 1rem;
+  &__desc { color: var(--ap-text-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.1em; margin: 0.65rem 0 0.9rem; }
+  &__foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--ap-border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  &__menu { position: relative; z-index: 2; }
+  &--archived { background: var(--ap-surface-2); .ap-proj-mark { filter: grayscale(0.7); opacity: 0.75; } .ap-proj-card__title { color: var(--ap-text-3); } }
+  &.is-new { animation: ap-flash 2.4s var(--ap-ease) both; }
+}
+@keyframes ap-flash { 0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5); border-color: var(--ap-primary); } 60% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); border-color: var(--ap-primary); } 100% { box-shadow: var(--ap-shadow-xs); } }
+
+.ap-banner {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.8rem 1rem; margin-bottom: 1rem;
+  border-radius: var(--ap-r-lg); border: 1px solid var(--ap-warning-soft); background: #fffbeb; color: #92400e;
+  svg { flex-shrink: 0; } &__text { flex: 1; min-width: 200px; }
+}
+
+.ap-kv { margin: 0; dt { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ap-text-4); font-weight: 600; margin-bottom: 0.2rem; } dd { margin: 0 0 1rem; color: var(--ap-text); } &:last-child dd:last-child { margin-bottom: 0; } }
+
+.ap-person { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.ap-person__meta { min-width: 0; line-height: 1.3; }
+
+.ap-check-row {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; border-radius: var(--ap-r-md); cursor: pointer;
+  transition: background-color var(--ap-dur-fast) var(--ap-ease);
+  &:hover { background: var(--ap-surface-2); } &.is-disabled { cursor: default; opacity: 0.85; }
+  input { flex-shrink: 0; }
+}
+.ap-scroll-box { max-height: 250px; overflow-y: auto; border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); padding: 0.35rem; }
+.ap-group-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--ap-text-4); padding: 0.6rem 0.75rem 0.25rem; }
+
+.ap-lead-btn { color: var(--ap-text-4); &:hover { color: var(--ap-warning); } &.is-on { color: var(--ap-warning); } &:disabled { opacity: 0.35; pointer-events: none; } }
+
+.ap-stat-mini { display: flex; flex-direction: column; gap: 0.15rem; b { font-size: 1.25rem; color: var(--ap-text); font-variant-numeric: tabular-nums; line-height: 1.1; } span { font-size: 0.76rem; color: var(--ap-text-3); } }
+
+.ap-status-btn { display: inline-flex; align-items: center; gap: 0.4rem; background: none; border: 0; padding: 0; svg { color: var(--ap-text-4); } }
+
+.ap-table { width: 100%; border-collapse: separate; border-spacing: 0;
+  th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ap-text-3); font-weight: 600; background: var(--ap-surface-2); padding: 0.65rem 1rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--ap-border); }
+  td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--ap-border); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--ap-surface-2); }
+}
+.ap-chip { display: inline-flex; align-items: center; gap: 0.4rem; height: 24px; padding: 0 0.6rem; border-radius: 999px; background: var(--ap-surface-2); border: 1px solid var(--ap-border); color: var(--ap-text-2); font-size: 0.75rem; font-weight: 500; white-space: nowrap; &:hover { background: var(--ap-surface-3); color: var(--ap-text); } &--muted { opacity: 0.6; } i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; } }

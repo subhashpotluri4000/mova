@@ -1,0 +1,67 @@
+// ── Module B: board, task cards, backlog, sprints, time (Phase 2) ──────────
+
+// Board: five columns. On wide screens they share the width; below that the board scrolls sideways
+// INSIDE its own container (never the page), snapping column by column.
+.ap-board {
+  display: grid; grid-template-columns: repeat(5, minmax(236px, 1fr)); gap: 0.85rem; align-items: start;
+  overflow-x: auto; padding-bottom: 0.75rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 767.98px) { .ap-board { grid-template-columns: repeat(5, 84%); scroll-snap-type: x mandatory; } }
+.ap-col {
+  background: var(--ap-surface-2); border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); display: flex; flex-direction: column;
+  min-height: 160px; scroll-snap-align: start; transition: border-color var(--ap-dur-fast) var(--ap-ease), background-color var(--ap-dur-fast) var(--ap-ease);
+  &.is-over { border-color: var(--ap-primary); background: var(--ap-primary-50); box-shadow: inset 0 0 0 1px var(--ap-primary); }
+  &__head { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0.8rem 0.4rem; h3 { font-size: 0.82rem; font-weight: 650; margin: 0; letter-spacing: 0; } }
+  &__dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; display: inline-block; }
+  &__body { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.45rem 0.6rem 0.7rem; flex: 1; }
+  &__empty { border: 1.5px dashed var(--ap-border-strong); border-radius: var(--ap-r-md); color: var(--ap-text-4); font-size: 0.78rem; text-align: center; padding: 1.4rem 0.5rem; }
+}
+
+.ap-task {
+  background: var(--ap-surface); border: 1px solid var(--ap-border); border-radius: var(--ap-r-md); padding: 0.7rem 0.75rem 0.65rem; box-shadow: var(--ap-shadow-xs); cursor: pointer; outline: none;
+  transition: box-shadow var(--ap-dur-fast) var(--ap-ease), border-color var(--ap-dur-fast) var(--ap-ease), transform var(--ap-dur-fast) var(--ap-ease), opacity var(--ap-dur-fast) var(--ap-ease);
+  &:hover { box-shadow: var(--ap-shadow-md); border-color: var(--ap-border-strong); }
+  &:focus-visible { box-shadow: var(--ap-ring); border-color: var(--ap-primary); }
+  &.is-draggable { cursor: grab; }
+  &.is-dragging { opacity: 0.45; transform: scale(0.98); cursor: grabbing; }
+  &__key { font-family: var(--bs-font-monospace); font-size: 0.72rem; color: var(--ap-text-3); font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+  &__title { font-size: 0.86rem; font-weight: 600; line-height: 1.35; margin: 0 0 0.55rem; color: var(--ap-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  &__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  &__menu { width: 26px !important; height: 26px !important; }
+  &__unassigned { width: 24px; height: 24px; border-radius: 50%; border: 1.5px dashed var(--ap-border-strong); display: inline-block; flex-shrink: 0; }
+}
+.ap-vis { display: inline-flex; color: var(--ap-text-4); &--on { color: var(--ap-success); } }
+.ap-vis-switch { border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); padding: 0.75rem 0.9rem; background: var(--ap-surface-2); &.is-on { background: #f0fdf4; border-color: #bbf7d0; } .form-check { margin-bottom: 0.15rem; } }
+
+// Backlog / My Tasks rows
+.ap-bl-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.85rem 1rem; padding: 0.8rem 1.15rem; border-top: 1px solid var(--ap-border); flex-wrap: wrap;
+  &:first-child { border-top: 0; }
+  &:hover { background: var(--ap-surface-2); }
+  &__main { flex: 1 1 320px; min-width: 0; }
+  &__title { background: none; border: 0; padding: 0; text-align: left; font-weight: 600; color: var(--ap-text); &:hover { color: var(--ap-primary); } }
+  &__actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  &__assign { width: 168px; }
+}
+@media (max-width: 575.98px) { .ap-bl-row__actions { width: 100%; } .ap-bl-row__assign { width: 100%; flex: 1 1 100%; } }
+
+// Task detail
+.ap-sec-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ap-text-3); font-weight: 650; margin: 0 0 0.6rem; }
+.ap-facts { display: flex; flex-direction: column; border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); overflow: hidden; }
+.ap-fact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.85rem; border-top: 1px solid var(--ap-border); &:first-child { border-top: 0; }
+  dt { font-weight: 500; font-size: 0.78rem; color: var(--ap-text-3); display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; white-space: nowrap; }
+  dd { margin: 0; text-align: right; color: var(--ap-text); min-width: 0; } }
+.ap-mini-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
+  li { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.5rem 0; border-top: 1px solid var(--ap-border); &:first-child { border-top: 0; } } }
+.ap-timeline li { padding: 0.75rem 1.25rem; }
+.ap-history li { padding: 0.45rem 0; }
+.ap-link-btn { background: none; border: 0; padding: 0; &:hover { color: var(--ap-primary); } }
+.ap-md { color: var(--ap-text-2); line-height: 1.6; p { margin: 0 0 0.6rem; } ul { padding-left: 1.2rem; margin-bottom: 0.6rem; }
+  code { font-family: var(--bs-font-monospace); font-size: 0.8em; background: var(--ap-surface-3); border-radius: 5px; padding: 0.1em 0.35em; color: var(--ap-primary-700); }
+  &__h { font-size: 0.92rem; margin: 0.6rem 0 0.35rem; }
+  &__code { background: #0f172a; color: #e2e8f0; border-radius: var(--ap-r-md); padding: 0.8rem 1rem; overflow-x: auto; font-size: 0.78rem; margin: 0 0 0.7rem; code { background: none; color: inherit; padding: 0; font-size: inherit; } } }
+.ap-sprint__tasks { border-top: 1px solid var(--ap-border); }
+
+// Time history rows: let text shrink instead of pushing the page wider on small screens.
+.ap-timeline li { min-width: 0; > div { min-width: 0; flex: 1 1 0; } > .ap-pill, > .ap-icon-btn { flex-shrink: 0; }
+  .ap-truncate { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

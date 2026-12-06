@@ -1,0 +1,13 @@
+# Netlify settings for MOVA (frontend-only React + Vite app)
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app: any URL (e.g. /chat/ch-p1-internal after a refresh) must load index.html and let the router decide.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
