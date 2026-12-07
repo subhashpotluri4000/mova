@@ -12,7 +12,15 @@ export function Can({ action, children, fallback = null }) {
 export function RequireAuth({ children }) {
   const user = useCurrentUser()
   const signedIn = useSessionStore((s) => s.userId)
+  const ready = useSessionStore((s) => s.ready)
   const location = useLocation()
+  if (!ready) {
+    return (
+      <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '100vh' }}>
+        <div className="spinner-border text-primary" role="status" aria-label="Loading" />
+      </div>
+    )
+  }
   if (!signedIn || !user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   return children
 }

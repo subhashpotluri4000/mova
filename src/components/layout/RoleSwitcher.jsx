@@ -25,6 +25,8 @@ function useSwitch() {
 export function RoleSwitcher() {
   const role = useRole()
   const switchTo = useSwitch()
+  const isReal = useSessionStore((s) => s.mode === 'real')
+  if (isReal) return null // real accounts have one role; only the demo can switch
   return (
     <div className="ap-segmented" role="group" aria-label="Demo role switcher">
       {Object.keys(ROLES).map((r) => {
@@ -44,6 +46,8 @@ export function RoleSwitcher() {
 export function RoleSwitcherList({ close }) {
   const role = useRole()
   const switchTo = useSwitch()
+  const isReal = useSessionStore((s) => s.mode === 'real')
+  if (isReal) return null
   return Object.keys(ROLES).map((r) => (
     <DropdownItem
       key={r}

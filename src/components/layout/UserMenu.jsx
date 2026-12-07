@@ -4,6 +4,7 @@ import { LogOut, Table2, ChevronDown, RotateCcw } from 'lucide-react'
 import { ConfirmModal } from '../ui/Modal'
 import { resetDemoData } from '../../store/demoData'
 import { useSessionStore } from '../../store/sessionStore'
+import { signOutAll } from '../../lib/auth'
 import { useUiStore } from '../../store/uiStore'
 import { useCurrentUser } from '../../store/selectors'
 import { Dropdown, DropdownItem, DropdownSeparator, DropdownHeading } from '../ui/Dropdown'
@@ -13,7 +14,7 @@ import Avatar from '../ui/Avatar'
 
 export default function UserMenu() {
   const user = useCurrentUser()
-  const signOut = useSessionStore((s) => s.signOut)
+  const isReal = useSessionStore((s) => s.mode === 'real')
   const openMatrix = useUiStore((s) => s.openMatrix)
   const pushToast = useUiStore((s) => s.pushToast)
   const navigate = useNavigate()
@@ -48,14 +49,16 @@ export default function UserMenu() {
             </div>
           </div>
           <DropdownSeparator />
-          <div className="ap-hide-desktop">
-            <DropdownHeading>Demo: view as</DropdownHeading>
-            <RoleSwitcherList close={close} />
-            <DropdownSeparator />
-          </div>
+          {!isReal && (
+            <div className="ap-hide-desktop">
+              <DropdownHeading>Demo: view as</DropdownHeading>
+              <RoleSwitcherList close={close} />
+              <DropdownSeparator />
+            </div>
+          )}
           <DropdownItem icon={Table2} onClick={() => { openMatrix(); close() }}>View access matrix</DropdownItem>
-          <DropdownItem icon={RotateCcw} onClick={() => { close(); setConfirmReset(true) }}>Reset demo data</DropdownItem>
-          <DropdownItem icon={LogOut} danger onClick={() => { close(); signOut(); navigate('/login') }}>Sign out</DropdownItem>
+          {!isReal && <DropdownItem icon={RotateCcw} onClick={() => { close(); setConfirmReset(true) }}>Reset demo data</DropdownItem>}
+          <DropdownItem icon={LogOut} danger onClick={() => { close(); signOutAll(); navigate('/login') }}>Sign out</DropdownItem>
         </>
       )}
     </Dropdown>
