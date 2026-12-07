@@ -17,14 +17,13 @@ import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
 import { useNotificationsStore } from './notificationsStore'
 import { canDecide, validateFeedback, UPDATE_MAX } from '../lib/clientPortal'
-import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint } from '../lib/realData'
+import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint, dbLogTime, dbDeleteTimeLog } from '../lib/realData'
 
 // Two modes (same idea as the projects store):
 //  - source 'demo': sample tasks kept in the browser; actions answer straight away.
 //  - source 'real': tasks + history live in the Supabase database. Task actions are ASYNC (callers must
 //    `await` them). The database re-checks every rule, so this file is never the only guard.
 // Sprints and time logs are still demo-only; they move to the database in the next pieces of Phase 3.
-const NOT_YET = { ok: false, error: 'Sprints and time logs are moving to the real database in the next pieces of Phase 3, so they aren’t available for real projects yet.' }
 
 // Unique even after a reload (a plain counter would restart at 0 and collide with saved ids)
 const newId = () => `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -101,7 +100,7 @@ export const useTasksStore = create((set, get) => {
 
     // ── Switching between real and demo data ────────────────
     /** After a real sign-in: replace everything with what the database let this person see. */
-    loadReal: ({ tasks, activity, sprints }) => set({ source: 'real', tasks, activity, sprints: sprints ?? [], timeLogs: [], counters: {} }),
+    loadReal: ({ tasks, activity, sprints, timeLogs }) => set({ source: 'real', tasks, activity, sprints: sprints ?? [], timeLogs: timeLogs ?? [], counters: {} }),
     /** On sign-out: back to the browser's saved sample data. */
     resetToDemo: () => {
       const sp = loadSavedProjects(USERS, isEligibleMember)
@@ -364,7 +363,6 @@ export const useTasksStore = create((set, get) => {
 
     // ── Time logging (no billing — hours only) ───────────────
     logTime: (v) => {
-      if (get().source === 'real') return NOT_YET
       const s = get()
       const task = s.tasks.find((t) => t.id === v.task_id)
       if (!task) return { ok: false, errors: { ...validateTimeLog(v).errors, task_id: 'Choose a task.' } } // show every problem at once
@@ -372,6 +370,14 @@ export const useTasksStore = create((set, get) => {
       if (a.error) return a.error
       const { errors, hours } = validateTimeLog(v)
       if (Object.keys(errors).length) return { ok: false, errors }
+      if (s.source === 'real') {
+        // The database records who logged it and when.
+        return dbLogTime({ task_id: task.id, hours_spent: hours, is_billable: !!v.is_billable, description: v.description.trim() }).then((r) => {
+          if (!r.ok) return r
+          set((cur) => ({ timeLogs: [r.entry, ...cur.timeLogs] }))
+          return then(log(task.project_id, `logged ${formatDuration(hours)} on`, task.key), () => ({ ok: true, entry: r.entry }))
+        })
+      }
       const entry = { id: nextId('l', s.timeLogs), task_id: task.id, user_id: a.user.id, hours_spent: hours, is_billable: !!v.is_billable, description: v.description.trim(), logged_at: new Date().toISOString() }
       set({ timeLogs: [entry, ...s.timeLogs] })
       log(task.project_id, `logged ${formatDuration(hours)} on`, task.key)
@@ -379,7 +385,6 @@ export const useTasksStore = create((set, get) => {
     },
 
     removeTimeLog: (id) => {
-      if (get().source === 'real') return NOT_YET
       const s = get()
       const entry = s.timeLogs.find((l) => l.id === id)
       const task = entry && s.tasks.find((t) => t.id === entry.task_id)
@@ -387,6 +392,13 @@ export const useTasksStore = create((set, get) => {
       const a = actor(ACTIONS.LOG_TIME, task.project_id)
       if (a.error) return a.error
       if (entry.user_id !== a.user.id && a.user.role !== 'ADMIN') return { ok: false, error: 'You can only remove your own time entries.' }
+      if (s.source === 'real') {
+        return dbDeleteTimeLog(id).then((r) => {
+          if (!r.ok) return r
+          set((cur) => ({ timeLogs: cur.timeLogs.filter((l) => l.id !== id) }))
+          return then(log(task.project_id, `removed a ${formatDuration(entry.hours_spent)} time entry from`, task.key), () => ({ ok: true }))
+        })
+      }
       set({ timeLogs: s.timeLogs.filter((l) => l.id !== id) })
       log(task.project_id, `removed a ${formatDuration(entry.hours_spent)} time entry from`, task.key)
       return { ok: true }

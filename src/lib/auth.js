@@ -62,7 +62,7 @@ async function applySession(authUser) {
   const people = ws.profiles.some((p) => p.id === data.id) ? ws.profiles : [...ws.profiles, data]
   const users = people.map(addRealUser)
   useProjectsStore.getState().loadReal({ users, projects: ws.projects, members: ws.members })
-  useTasksStore.getState().loadReal({ tasks: ws.tasks, activity: ws.activity, sprints: ws.sprints })
+  useTasksStore.getState().loadReal({ tasks: ws.tasks, activity: ws.activity, sprints: ws.sprints, timeLogs: ws.timeLogs })
   useSessionStore.getState().setReal(data.id)
 }
 

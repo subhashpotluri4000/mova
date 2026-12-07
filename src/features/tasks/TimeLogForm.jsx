@@ -13,9 +13,9 @@ export default function TimeLogForm({ tasks, fixedTaskId, disabled, disabledReas
   const [errors, setErrors] = useState({})
   const set = (k, val) => setV((x) => ({ ...x, [k]: val }))
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    const res = logTime({ ...v, task_id: fixedTaskId ?? v.task_id })
+    const res = await logTime({ ...v, task_id: fixedTaskId ?? v.task_id })
     if (!res.ok) {
       setErrors(res.errors ?? {})
       if (res.error) push({ title: 'Couldn’t log time', body: res.error, tone: 'danger' })

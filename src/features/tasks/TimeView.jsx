@@ -79,7 +79,7 @@ export default function TimeView({ project }) {
                         <div className="text-muted-2">{l.description || '—'}</div>
                         <div className="text-faint" style={{ fontSize: '0.74rem' }}>{u?.name} · {shortDate(l.logged_at)}{canReport && <> · <span>{l.is_billable ? 'Billable' : 'Non-billable'}</span></>}</div>
                       </div>
-                      {!archived && (mine || canReport) && <button className="ap-icon-btn" style={{ width: 30, height: 30 }} aria-label={`Remove ${t.key} time entry`} onClick={() => { const r = removeTimeLog(l.id); if (!r.ok) push({ title: 'Couldn’t remove entry', body: r.error, tone: 'danger' }); else push({ title: 'Time entry removed', tone: 'info' }) }}><Trash2 size={15} /></button>}
+                      {!archived && (mine || canReport) && <button className="ap-icon-btn" style={{ width: 30, height: 30 }} aria-label={`Remove ${t.key} time entry`} onClick={async () => { const r = await removeTimeLog(l.id); if (!r.ok) push({ title: 'Couldn’t remove entry', body: r.error, tone: 'danger' }); else push({ title: 'Time entry removed', tone: 'info' }) }}><Trash2 size={15} /></button>}
                     </li>
                   )
                 })}

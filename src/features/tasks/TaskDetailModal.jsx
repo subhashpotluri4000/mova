@@ -124,7 +124,7 @@ export default function TaskDetailModal({ task, onClose }) {
                         </div>
                         <span className="text-faint" style={{ fontSize: '0.74rem' }}>{timeAgo(l.logged_at)}</span>
                         {canLog && !archived && (l.user_id === userId || canBillable) && (
-                          <button className="ap-icon-btn" style={{ width: 28, height: 28 }} aria-label="Remove time entry" onClick={() => { const r = removeTimeLog(l.id); if (!r.ok) push({ title: 'Couldn’t remove entry', body: r.error, tone: 'danger' }) }}><Trash2 size={14} /></button>
+                          <button className="ap-icon-btn" style={{ width: 28, height: 28 }} aria-label="Remove time entry" onClick={async () => { const r = await removeTimeLog(l.id); if (!r.ok) push({ title: 'Couldn’t remove entry', body: r.error, tone: 'danger' }) }}><Trash2 size={14} /></button>
                         )}
                       </li>
                     )
