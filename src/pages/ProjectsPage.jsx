@@ -80,14 +80,16 @@ export default function ProjectsPage() {
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [highlightId])
 
-  const confirmArchive = () => {
-    setProjectStatus(archiving.id, 'ARCHIVED')
-    push({ title: 'Project archived', body: `${archiving.name} was moved to Archived. Nothing was deleted.`, tone: 'info' })
+  const confirmArchive = async () => {
+    const r = await setProjectStatus(archiving.id, 'ARCHIVED')
+    if (r.ok) push({ title: 'Project archived', body: `${archiving.name} was moved to Archived. Nothing was deleted.`, tone: 'info' })
+    else push({ title: 'Couldn’t archive the project', body: r.error, tone: 'danger' })
     setArchiving(null)
   }
-  const restore = (p) => {
-    setProjectStatus(p.id, 'ACTIVE')
-    push({ title: 'Project restored', body: `${p.name} is active again.`, tone: 'success' })
+  const restore = async (p) => {
+    const r = await setProjectStatus(p.id, 'ACTIVE')
+    if (r.ok) push({ title: 'Project restored', body: `${p.name} is active again.`, tone: 'success' })
+    else push({ title: 'Couldn’t restore the project', body: r.error, tone: 'danger' })
   }
 
   const filtersActive = q.trim() || type !== 'ALL'

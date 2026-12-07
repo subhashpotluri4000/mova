@@ -32,15 +32,17 @@ export default function ProjectHeader({ project }) {
   const lead = members.find((m) => m.is_project_lead)
   const tabs = Object.entries(PROJECT_SECTIONS).filter(([, s]) => !s.action || can(user.role, s.action))
 
-  const changeStatus = (status) => {
+  const changeStatus = async (status) => {
     if (status === project.status) return
     if (status === 'ARCHIVED') return setConfirmArchive(true)
-    setProjectStatus(project.id, status)
-    push({ title: 'Project restored', body: `${project.name} is active again.`, tone: 'success' })
+    const r = await setProjectStatus(project.id, status)
+    if (r.ok) push({ title: 'Project restored', body: `${project.name} is active again.`, tone: 'success' })
+    else push({ title: 'Couldn’t restore the project', body: r.error, tone: 'danger' })
   }
-  const doArchive = () => {
-    setProjectStatus(project.id, 'ARCHIVED')
-    push({ title: 'Project archived', body: `${project.name} was moved to Archived. Nothing was deleted.`, tone: 'info' })
+  const doArchive = async () => {
+    const r = await setProjectStatus(project.id, 'ARCHIVED')
+    if (r.ok) push({ title: 'Project archived', body: `${project.name} was moved to Archived. Nothing was deleted.`, tone: 'info' })
+    else push({ title: 'Couldn’t archive the project', body: r.error, tone: 'danger' })
     setConfirmArchive(false)
   }
 

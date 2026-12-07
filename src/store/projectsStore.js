@@ -11,9 +11,16 @@ import { PROJECTS, PROJECT_MEMBERS } from '../mock/projects'
 import { can, ACTIONS, ROLES } from '../lib/permissions'
 import { loadSavedProjects, saveProjects } from '../lib/demoStorage'
 import { isEligibleMember, uniqueSlug, makeKey, nextColor, validateProject, norm } from '../lib/projectRules'
+import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead } from '../lib/realData'
 import { useSessionStore } from './sessionStore'
 import { useTasksStore } from './tasksStore'
 import { useUiStore } from './uiStore'
+
+// Two modes:
+//  - source 'demo': pretend people + sample projects, kept in the browser. Actions answer straight away.
+//  - source 'real': projects + members live in the Supabase database. Actions are ASYNC (they wait for the
+//    database) so callers must `await` them. The database re-checks every rule, so this file is never the
+//    only guard.
 
 const FORBIDDEN = { ok: false, error: 'You don’t have permission to manage projects.' }
 
@@ -27,9 +34,19 @@ const nextMemberId = (members) => `m${Math.max(0, ...members.map((m) => Number(m
 const saved = loadSavedProjects(USERS, isEligibleMember)
 
 export const useProjectsStore = create((set, get) => ({
+  source: 'demo',
   users: USERS,
   projects: saved?.projects ?? PROJECTS,
   members: saved?.members ?? PROJECT_MEMBERS,
+
+  // ── Switching between real and demo data ────────────────────
+  /** Called after a real sign-in: replace everything with what the database let this person see. */
+  loadReal: ({ users, projects, members }) => set({ source: 'real', users, projects, members }),
+  /** Called on sign-out: back to the demo people and the browser's saved sample projects. */
+  resetToDemo: () => {
+    const again = loadSavedProjects(USERS, isEligibleMember)
+    set({ source: 'demo', users: [...USERS], projects: again?.projects ?? PROJECTS, members: again?.members ?? PROJECT_MEMBERS })
+  },
 
   // ── Create ─────────────────────────────────────────────────
   createProject: (values) => {
@@ -39,6 +56,28 @@ export const useProjectsStore = create((set, get) => ({
     if (Object.keys(errors).length) return { ok: false, errors }
 
     const creator = me(s)
+
+    if (s.source === 'real') {
+      const draft = {
+        name: values.name.trim(),
+        slug: uniqueSlug(values.name, s.projects),
+        key: makeKey(values.name, s.projects),
+        type: values.type,
+        status: values.status,
+        client: values.type === 'CLIENT_WORK' ? values.client.trim() : null,
+        color: nextColor(s.projects),
+        description: values.description.trim(),
+      }
+      const ids = (values.memberIds ?? []).filter((id) => s.users.some((u) => u.id === id && isEligibleMember(u, draft)))
+      return (async () => {
+        const r = await dbCreateProject(draft, ids)
+        if (!r.ok) return r
+        set((cur) => ({ projects: [r.project, ...cur.projects], members: [...cur.members, ...r.members] }))
+        log(r.project.id, `created the project with ${r.members.length} member${r.members.length === 1 ? '' : 's'}`)
+        return { ok: true, project: r.project }
+      })()
+    }
+
     const project = {
       id: `p${Math.max(0, ...s.projects.map((p) => Number(p.id.slice(1)) || 0)) + 1}`,
       name: values.name.trim(),
@@ -80,6 +119,17 @@ export const useProjectsStore = create((set, get) => ({
     }
     if (Object.keys(errors).length) return { ok: false, errors }
 
+    if (s.source === 'real') {
+      const patchRow = { name: next.name.trim(), description: next.description.trim(), client: next.client ? next.client.trim() : null }
+      return (async () => {
+        const r = await dbUpdateProject(id, patchRow)
+        if (!r.ok) return { ok: false, error: r.error, errors: { _form: r.error } }
+        set((cur) => ({ projects: cur.projects.map((p) => (p.id === id ? r.project : p)) }))
+        log(id, 'updated the project details')
+        return { ok: true }
+      })()
+    }
+
     set({ projects: s.projects.map((p) => (p.id === id ? { ...next, name: next.name.trim(), description: next.description.trim(), client: next.client ? next.client.trim() : null } : p)) })
     log(id, 'updated the project details')
     return { ok: true }
@@ -92,11 +142,20 @@ export const useProjectsStore = create((set, get) => ({
     const project = s.projects.find((p) => p.id === id)
     if (!project) return { ok: false, error: 'Project not found.' }
     if (project.status === status) return { ok: true }
-    set({ projects: s.projects.map((p) => (p.id === id ? { ...p, status } : p)) })
-    // An archived project can't stay selected in the project switcher
-    if (status === 'ARCHIVED' && useUiStore.getState().activeProjectId === id) useUiStore.getState().setActiveProject('all')
-    log(id, status === 'ARCHIVED' ? 'archived the project' : 'restored the project')
-    return { ok: true }
+    const apply = () => {
+      set((cur) => ({ projects: cur.projects.map((p) => (p.id === id ? { ...p, status } : p)) }))
+      // An archived project can't stay selected in the project switcher
+      if (status === 'ARCHIVED' && useUiStore.getState().activeProjectId === id) useUiStore.getState().setActiveProject('all')
+      log(id, status === 'ARCHIVED' ? 'archived the project' : 'restored the project')
+      return { ok: true }
+    }
+    if (s.source === 'real') {
+      return (async () => {
+        const r = await dbUpdateProject(id, { status })
+        return r.ok ? apply() : { ok: false, error: r.error }
+      })()
+    }
+    return apply()
   },
 
   // ── Member allocation ───────────────────────────────────────
@@ -109,6 +168,15 @@ export const useProjectsStore = create((set, get) => ({
     if (project.status === 'ARCHIVED') return { ok: false, error: 'Restore the project before changing its members.' }
     if (s.members.some((m) => m.project_id === projectId && m.user_id === userId)) return { ok: false, error: `${user.name} is already a member.` }
     if (!isEligibleMember(user, project)) return { ok: false, error: `${user.name} can’t be added to this project (project isolation).` }
+    if (s.source === 'real') {
+      return (async () => {
+        const r = await dbAddMember(projectId, userId)
+        if (!r.ok) return r
+        set((cur) => ({ members: [...cur.members, r.member] }))
+        log(projectId, `added ${user.name} to the team`)
+        return { ok: true, user }
+      })()
+    }
     set({ members: [...s.members, { id: nextMemberId(s.members), project_id: projectId, user_id: userId, role_override: null, joined_at: new Date().toISOString(), is_project_lead: false }] })
     log(projectId, `added ${user.name} to the team`)
     return { ok: true, user }
@@ -120,9 +188,18 @@ export const useProjectsStore = create((set, get) => ({
     const project = s.projects.find((p) => p.id === projectId)
     if (project?.status === 'ARCHIVED') return { ok: false, error: 'Restore the project before changing its members.' }
     const user = s.users.find((u) => u.id === userId)
-    set({ members: s.members.filter((m) => !(m.project_id === projectId && m.user_id === userId)) }) // lead label goes with the membership
-    log(projectId, `removed ${user?.name ?? 'a member'} from the team`)
-    return { ok: true, user }
+    const apply = () => {
+      set((cur) => ({ members: cur.members.filter((m) => !(m.project_id === projectId && m.user_id === userId)) })) // lead label goes with the membership
+      log(projectId, `removed ${user?.name ?? 'a member'} from the team`)
+      return { ok: true, user }
+    }
+    if (s.source === 'real') {
+      return (async () => {
+        const r = await dbRemoveMember(projectId, userId)
+        return r.ok ? apply() : r
+      })()
+    }
+    return apply()
   },
 
   /** Project Lead is a display label only — it grants no permissions. One per project. */
@@ -132,13 +209,23 @@ export const useProjectsStore = create((set, get) => ({
     const user = s.users.find((u) => u.id === userId)
     if (userId && user?.role === ROLES.CLIENT) return { ok: false, error: 'A client can’t be the Project Lead.' }
     if (s.projects.find((p) => p.id === projectId)?.status === 'ARCHIVED') return { ok: false, error: 'Restore the project before changing its members.' }
-    set({ members: s.members.map((m) => (m.project_id === projectId ? { ...m, is_project_lead: !!userId && m.user_id === userId } : m)) })
-    log(projectId, userId ? `set ${user.name} as Project Lead` : 'cleared the Project Lead label')
-    return { ok: true }
+    const apply = () => {
+      set((cur) => ({ members: cur.members.map((m) => (m.project_id === projectId ? { ...m, is_project_lead: !!userId && m.user_id === userId } : m)) }))
+      log(projectId, userId ? `set ${user.name} as Project Lead` : 'cleared the Project Lead label')
+      return { ok: true }
+    }
+    if (s.source === 'real') {
+      return (async () => {
+        const r = await dbSetProjectLead(projectId, userId)
+        return r.ok ? apply() : r
+      })()
+    }
+    return apply()
   },
 }))
 
-// Keep the saved copy in step with every change (projects + members only).
+// Keep the browser's saved copy in step with every change. DEMO DATA ONLY: real projects live in the
+// database and must never be written into the demo copy.
 useProjectsStore.subscribe((s, prev) => {
-  if (s.projects !== prev.projects || s.members !== prev.members) saveProjects(s.projects, s.members)
+  if (s.source === 'demo' && prev.source === 'demo' && (s.projects !== prev.projects || s.members !== prev.members)) saveProjects(s.projects, s.members)
 })

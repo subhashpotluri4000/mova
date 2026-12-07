@@ -5,6 +5,7 @@ import { useProjectsStore } from '../store/projectsStore'
 import { useUiStore } from '../store/uiStore'
 import { USERS } from '../mock/users'
 import { ROLE_LABELS } from './permissions'
+import { fetchWorkspace } from './realData'
 
 // TEMPORARY BRIDGE (until Steps 3-5 move projects, tasks and chat into the database):
 // the mock stores look people up in the shared USERS list, so a real account is added to that
@@ -27,12 +28,13 @@ function addRealUser(profile) {
   const i = USERS.findIndex((x) => x.id === u.id)
   if (i >= 0) USERS[i] = u
   else USERS.push(u)
-  useProjectsStore.setState({ users: [...USERS] })
+  return u
 }
 
+// On sign-out: drop the real people from the shared list and go back to the demo projects.
 function removeRealUsers() {
   for (let i = USERS.length - 1; i >= 0; i--) if (USERS[i].isReal) USERS.splice(i, 1)
-  useProjectsStore.setState({ users: [...USERS] })
+  useProjectsStore.getState().resetToDemo()
 }
 
 const toast = (t) => useUiStore.getState().pushToast(t)
@@ -46,7 +48,18 @@ async function applySession(authUser) {
     toast({ title: 'Could not load your account', body: 'Please try signing in again.', tone: 'danger' })
     return
   }
-  addRealUser(data)
+  // Load the real workspace (people, projects, members) BEFORE marking the person as signed in,
+  // so the screens never flash empty. The database only returns what this person may see.
+  const ws = await fetchWorkspace()
+  if (!ws.ok) {
+    await supabase.auth.signOut()
+    useSessionStore.getState().signOut()
+    toast({ title: 'Could not load your workspace', body: ws.error, tone: 'danger' })
+    return
+  }
+  const people = ws.profiles.some((p) => p.id === data.id) ? ws.profiles : [...ws.profiles, data]
+  const users = people.map(addRealUser)
+  useProjectsStore.getState().loadReal({ users, projects: ws.projects, members: ws.members })
   useSessionStore.getState().setReal(data.id)
 }
 
@@ -58,7 +71,9 @@ export function initAuth() {
     setTimeout(async () => {
       const store = useSessionStore.getState()
       if (session?.user) {
-        await applySession(session.user)
+        // Background refreshes of an already-loaded session don't need a reload of everything.
+        const alreadyLoaded = store.mode === 'real' && store.userId === session.user.id && ['TOKEN_REFRESHED', 'SIGNED_IN'].includes(_event)
+        if (!alreadyLoaded) await applySession(session.user)
       } else if (store.mode === 'real') {
         store.signOut()
         removeRealUsers()

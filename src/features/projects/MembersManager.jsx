@@ -44,14 +44,14 @@ export default function MembersManager({ project }) {
   const blocked = notMembers.filter((u) => !isEligibleMember(u, project)).length
 
   const fail = (res) => res.ok || (push({ title: 'Couldn’t update members', body: res.error, tone: 'danger' }), false)
-  const add = (u) => { const r = addMember(project.id, u.id); if (fail(r)) push({ title: `${u.name} added`, body: `Now a member of ${project.name}.`, tone: 'success' }) }
-  const confirmRemove = () => {
+  const add = async (u) => { const r = await addMember(project.id, u.id); if (fail(r)) push({ title: `${u.name} added`, body: `Now a member of ${project.name}.`, tone: 'success' }) }
+  const confirmRemove = async () => {
     const u = removing
-    const r = removeMember(project.id, u.id)
+    const r = await removeMember(project.id, u.id)
     setRemoving(null)
     if (fail(r)) push({ title: `${u.name} removed`, body: `They no longer have access to ${project.name}.`, tone: 'info' })
   }
-  const toggleLead = (m) => { const r = setProjectLead(project.id, m.is_project_lead ? null : m.user_id); fail(r) }
+  const toggleLead = async (m) => { const r = await setProjectLead(project.id, m.is_project_lead ? null : m.user_id); fail(r) }
 
   return (
     <>

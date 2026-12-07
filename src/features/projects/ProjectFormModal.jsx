@@ -30,6 +30,7 @@ export default function ProjectFormModal({ open, onClose, project = null, onSave
   const [values, setValues] = useState(EMPTY)
   const [memberIds, setMemberIds] = useState([])
   const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -51,21 +52,30 @@ export default function ProjectFormModal({ open, onClose, project = null, onSave
 
   const toggle = (id) => setMemberIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    if (isEdit) {
-      const res = updateProject(project.id, { name: values.name, description: values.description, client: values.client })
-      if (!res.ok) return setErrors(res.errors ?? { _form: res.error })
-      if (values.status !== project.status) setProjectStatus(project.id, values.status)
-      push({ title: 'Project updated', body: values.name.trim(), tone: 'success' })
-      onSaved?.(project)
-    } else {
-      const res = createProject({ ...values, memberIds: memberIds.filter((id) => eligible.some((u) => u.id === id)) })
-      if (!res.ok) return setErrors(res.errors ?? { _form: res.error })
-      push({ title: 'Project created', body: `${res.project.name} is ready — it’s now in the project list and switcher.`, tone: 'success' })
-      onSaved?.(res.project)
+    if (saving) return
+    setSaving(true)
+    try {
+      if (isEdit) {
+        const res = await updateProject(project.id, { name: values.name, description: values.description, client: values.client })
+        if (!res.ok) return setErrors(res.errors ?? { _form: res.error })
+        if (values.status !== project.status) {
+          const st = await setProjectStatus(project.id, values.status)
+          if (!st.ok) return setErrors({ _form: st.error })
+        }
+        push({ title: 'Project updated', body: values.name.trim(), tone: 'success' })
+        onSaved?.(project)
+      } else {
+        const res = await createProject({ ...values, memberIds: memberIds.filter((id) => eligible.some((u) => u.id === id)) })
+        if (!res.ok) return setErrors(res.errors ?? { _form: res.error })
+        push({ title: 'Project created', body: `${res.project.name} is ready — it’s now in the project list and switcher.`, tone: 'success' })
+        onSaved?.(res.project)
+      }
+      onClose()
+    } finally {
+      setSaving(false)
     }
-    onClose()
   }
 
   const groups = [
@@ -84,7 +94,7 @@ export default function ProjectFormModal({ open, onClose, project = null, onSave
       footer={
         <>
           <button type="button" className="btn btn-outline-neutral" onClick={onClose}>Cancel</button>
-          <button type="submit" form="project-form" className="btn btn-primary">{isEdit ? 'Save changes' : 'Create project'}</button>
+          <button type="submit" form="project-form" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create project'}</button>
         </>
       }
     >
