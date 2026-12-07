@@ -11,7 +11,7 @@ import { PROJECTS, PROJECT_MEMBERS } from '../mock/projects'
 import { can, ACTIONS, ROLES } from '../lib/permissions'
 import { loadSavedProjects, saveProjects } from '../lib/demoStorage'
 import { isEligibleMember, uniqueSlug, makeKey, nextColor, validateProject, norm } from '../lib/projectRules'
-import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead } from '../lib/realData'
+import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead, dbSetUserCompany } from '../lib/realData'
 import { useSessionStore } from './sessionStore'
 import { useTasksStore } from './tasksStore'
 import { useUiStore } from './uiStore'
@@ -42,6 +42,17 @@ export const useProjectsStore = create((set, get) => ({
   // ── Switching between real and demo data ────────────────────
   /** Called after a real sign-in: replace everything with what the database let this person see. */
   loadReal: ({ users, projects, members }) => set({ source: 'real', users, projects, members }),
+  /** Admin (real mode): set a person's company in the database, then update the list on screen. */
+  setUserCompany: async (userId, company) => {
+    const s = get()
+    if (s.source !== 'real') return { ok: false, error: 'Company can only be set for real accounts.' }
+    if (me(s)?.role !== ROLES.ADMIN) return { ok: false, error: 'Only admins can set a company.' }
+    const res = await dbSetUserCompany(userId, company)
+    if (!res.ok) return res
+    const value = (company ?? '').trim() || undefined
+    set((st) => ({ users: st.users.map((u) => (u.id === userId ? { ...u, company: value } : u)) }))
+    return { ok: true }
+  },
   /** Called on sign-out: back to the demo people and the browser's saved sample projects. */
   resetToDemo: () => {
     const again = loadSavedProjects(USERS, isEligibleMember)

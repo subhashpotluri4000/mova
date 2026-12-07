@@ -136,3 +136,27 @@ export async function dbSetProjectLead(projectId, userId) {
   const { error } = await supabase.rpc('set_project_lead', { p_project: projectId, p_user: userId })
   return done(error)
 }
+
+/** Admin only: set which company a person belongs to (clients are matched to projects by company). */
+export async function dbSetUserCompany(userId, company) {
+  const { error } = await supabase.rpc('set_user_company', { target: userId, new_company: company })
+  return done(error)
+}
+
+/**
+ * A REAL client approves / asks for changes on a deliverable in "Ready for review".
+ * Clients can't write to tasks directly; this one database action does the checks and the saving.
+ * Returns the updated task and the latest history entries so the screen can refresh.
+ */
+export async function dbClientDecide(taskId, decision, feedback) {
+  const { error } = await supabase.rpc('client_decide_task', { p_task: taskId, p_decision: decision, p_feedback: feedback ?? null })
+  if (error) return done(error)
+  const { data: task, error: e1 } = await supabase.from('tasks').select('*').eq('id', taskId).maybeSingle()
+  if (e1 || !task) return done(e1 ?? { message: 'Saved, but the screen could not refresh. Please reload.' })
+  const [recent, miles] = await Promise.all([
+    supabase.from('activity').select('*').eq('project_id', task.project_id).order('at', { ascending: false }).limit(50),
+    supabase.from('activity').select('*').eq('project_id', task.project_id).eq('kind', 'MILESTONE'),
+  ])
+  const activity = [...(recent.data ?? []), ...(miles.data ?? [])].map(fromActivityRow)
+  return { ok: true, task, activity }
+}

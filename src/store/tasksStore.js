@@ -17,7 +17,7 @@ import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
 import { useNotificationsStore } from './notificationsStore'
 import { canDecide, validateFeedback, UPDATE_MAX } from '../lib/clientPortal'
-import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint, dbLogTime, dbDeleteTimeLog } from '../lib/realData'
+import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint, dbLogTime, dbDeleteTimeLog, dbClientDecide } from '../lib/realData'
 
 // Two modes (same idea as the projects store):
 //  - source 'demo': sample tasks kept in the browser; actions answer straight away.
@@ -87,6 +87,17 @@ export const useTasksStore = create((set, get) => {
       return { ok: true, task: r.task }
     })
   }
+  /** Real client accounts: one safe database action does the checks, the saving and the history. */
+  const clientDecideReal = (task, decision, note) =>
+    dbClientDecide(task.id, decision, note).then((r) => {
+      if (!r.ok) return r
+      set((s) => {
+        const have = new Set(s.activity.map((x) => x.id))
+        const fresh = r.activity.filter((x) => !have.has(x.id))
+        return { tasks: s.tasks.map((t) => (t.id === task.id ? r.task : t)), activity: [...fresh, ...s.activity].sort((x, y) => new Date(y.at) - new Date(x.at)) }
+      })
+      return { ok: true, task: r.task }
+    })
   /** Run `next` on the result, whether `res` is a plain value (demo) or a Promise (real). */
   const then = (res, next) => (res instanceof Promise ? res.then(next) : next(res))
 
@@ -269,6 +280,7 @@ export const useTasksStore = create((set, get) => {
       if (a.error) return a.user?.role === 'CLIENT' || /isolated/.test(a.error.error) ? NOT_FOUND : a.error
       if (a.user.role === 'CLIENT' && !task.is_visible_to_client) return NOT_FOUND
       if (!canDecide(task, a.project)) return { ok: false, error: 'This deliverable isn’t ready for review, so it can’t be approved.' }
+      if (s.source === 'real' && a.user.role === 'CLIENT') return clientDecideReal(task, 'APPROVE', null)
       const now = new Date().toISOString()
       const saved = { ...task, status: 'DONE', approved_at: now, updated_at: now }
       return then(commitTask(id, saved, { status: 'DONE' }), (res) => {
@@ -294,6 +306,7 @@ export const useTasksStore = create((set, get) => {
       const err = validateFeedback(feedback)
       if (err) return { ok: false, errors: { feedback: err } }
       const note = feedback.trim()
+      if (s.source === 'real' && a.user.role === 'CLIENT') return clientDecideReal(task, 'CHANGES', note)
       const now = new Date().toISOString()
       const saved = { ...task, status: 'IN_PROGRESS', approved_at: null, updated_at: now }
       return then(commitTask(id, saved, { status: 'IN_PROGRESS' }), (res) => {

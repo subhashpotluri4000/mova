@@ -7,12 +7,40 @@ import { RoleBadge } from '../components/ui/Badges'
 import { EmptyState } from '../components/ui/Feedback'
 import { useProjectsStore } from '../store/projectsStore'
 import { ROLE_LABELS } from '../lib/permissions'
+import { useUiStore } from '../store/uiStore'
+
+/** Real mode: admins set a client's company here (it decides which client projects they can join). */
+function CompanyEditor({ user }) {
+  const setUserCompany = useProjectsStore((s) => s.setUserCompany)
+  const push = useUiStore((s) => s.pushToast)
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(user.company ?? '')
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true)
+    const r = await setUserCompany(user.id, value)
+    setBusy(false)
+    if (r.ok) { setEditing(false); push({ title: 'Company saved', body: `${user.name}: ${value.trim() || 'no company'}`, tone: 'success' }) }
+    else push({ title: 'Could not save company', body: r.error, tone: 'danger' })
+  }
+  if (!editing) {
+    return <button type="button" className="btn btn-sm btn-link p-0" onClick={() => { setValue(user.company ?? ''); setEditing(true) }}>{user.company ? 'Change company' : 'Set company'}</button>
+  }
+  return (
+    <div className="d-flex gap-1 mt-1">
+      <input className="form-control form-control-sm" style={{ maxWidth: 170 }} value={value} maxLength={80} onChange={(e) => setValue(e.target.value)} placeholder="Company name" aria-label={`Company for ${user.name}`} />
+      <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={save}>Save</button>
+      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+    </div>
+  )
+}
 
 /** Admin-only directory of everyone in the workspace and the projects they belong to. */
 export default function MembersDirectoryPage() {
   const users = useProjectsStore((s) => s.users)
   const projects = useProjectsStore((s) => s.projects)
   const members = useProjectsStore((s) => s.members)
+  const source = useProjectsStore((s) => s.source)
   const [q, setQ] = useState('')
   const [role, setRole] = useState('ALL')
 
@@ -47,7 +75,7 @@ export default function MembersDirectoryPage() {
                   <tr key={user.id}>
                     <td><div className="ap-person"><Avatar user={user} size={36} presence /><div className="ap-person__meta"><div className="fw-600" style={{ color: 'var(--ap-text)' }}>{user.name}</div><div className="text-muted-2" style={{ fontSize: '0.78rem' }}>{user.email}</div></div></div></td>
                     <td><RoleBadge role={user.role} /></td>
-                    <td className="text-muted-2">{user.company ?? 'MOVA'}<div style={{ fontSize: '0.76rem' }}>{user.title}</div></td>
+                    <td className="text-muted-2">{user.company ?? 'MOVA'}<div style={{ fontSize: '0.76rem' }}>{user.title}</div>{source === 'real' && user.role === 'CLIENT' && <CompanyEditor user={user} />}</td>
                     <td>
                       {ps.length === 0 ? <span className="text-faint">No projects</span> : (
                         <div className="d-flex flex-wrap gap-1">
