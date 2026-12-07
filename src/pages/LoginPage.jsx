@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { MovaLogo, MovaWordmark } from '../components/brand/Brand'
-import { ShieldCheck, Code2, Briefcase, KanbanSquare, MessagesSquare, Video, Lock, ArrowRight } from 'lucide-react'
+import { ShieldCheck, Code2, Briefcase, KanbanSquare, MessagesSquare, Video, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { useSessionStore } from '../store/sessionStore'
 import { useProjectsStore } from '../store/projectsStore'
 import { useUiStore } from '../store/uiStore'
@@ -23,6 +23,7 @@ export default function LoginPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -109,7 +110,12 @@ export default function LoginPage() {
             </div>
             <div className="col-12">
               <label className="form-label fw-600 mb-1" htmlFor="pw">Password</label>
-              <input id="pw" type="password" className="form-control" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isSignUp ? 'new-password' : 'current-password'} />
+              <div className="input-group">
+                <input id="pw" type={showPw ? 'text' : 'password'} className="form-control" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isSignUp ? 'new-password' : 'current-password'} />
+                <button type="button" className="btn btn-outline-secondary d-flex align-items-center" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw} title={showPw ? 'Hide password' : 'Show password'}>
+                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {isSignUp && <div className="text-faint mt-1" style={{ fontSize: '0.76rem' }}>At least 8 characters.</div>}
             </div>
           </div>
