@@ -17,7 +17,7 @@ import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
 import { useNotificationsStore } from './notificationsStore'
 import { canDecide, validateFeedback, UPDATE_MAX } from '../lib/clientPortal'
-import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity } from '../lib/realData'
+import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint } from '../lib/realData'
 
 // Two modes (same idea as the projects store):
 //  - source 'demo': sample tasks kept in the browser; actions answer straight away.
@@ -101,7 +101,7 @@ export const useTasksStore = create((set, get) => {
 
     // ── Switching between real and demo data ────────────────
     /** After a real sign-in: replace everything with what the database let this person see. */
-    loadReal: ({ tasks, activity }) => set({ source: 'real', tasks, activity, sprints: [], timeLogs: [], counters: {} }),
+    loadReal: ({ tasks, activity, sprints }) => set({ source: 'real', tasks, activity, sprints: sprints ?? [], timeLogs: [], counters: {} }),
     /** On sign-out: back to the browser's saved sample data. */
     resetToDemo: () => {
       const sp = loadSavedProjects(USERS, isEligibleMember)
@@ -143,7 +143,7 @@ export const useTasksStore = create((set, get) => {
         const row = {
           project_id: project.id, title: v.title.trim(), description: (v.description ?? '').trim(), client_description: (v.client_description ?? '').trim(),
           status: v.status, priority: v.priority, tag: v.tag, is_visible_to_client: projectHasClient(project) ? !!v.is_visible_to_client : false,
-          assignee_id: v.assignee_id || null, estimated_hours: v.estimated_hours ?? null, due_date: v.due_date || null,
+          assignee_id: v.assignee_id || null, sprint_id: v.sprint_id || null, estimated_hours: v.estimated_hours ?? null, due_date: v.due_date || null,
         }
         return dbCreateTask(row).then((r) => {
           if (!r.ok) return r
@@ -318,20 +318,26 @@ export const useTasksStore = create((set, get) => {
 
     // ── Sprints ─────────────────────────────────────────────
     createSprint: (v) => {
-      if (get().source === 'real') return NOT_YET
       const s = get()
       const a = actor(ACTIONS.MANAGE_TASKS, v.project_id)
       if (a.error) return a.error
       const errors = validateSprint(v, { project: a.project, sprints: s.sprints })
       if (Object.keys(errors).length) return { ok: false, errors }
-      const sprint = { id: nextId('s', s.sprints), project_id: a.project.id, name: v.name.trim(), goal: (v.goal ?? '').trim(), starts_at: v.starts_at, ends_at: v.ends_at, state: v.state }
+      const row = { project_id: a.project.id, name: v.name.trim(), goal: (v.goal ?? '').trim(), starts_at: v.starts_at, ends_at: v.ends_at, state: v.state }
+      if (s.source === 'real') {
+        return dbCreateSprint(row).then((r) => {
+          if (!r.ok) return r
+          set((cur) => ({ sprints: [...cur.sprints, r.sprint] }))
+          return then(log(a.project.id, `created sprint “${r.sprint.name}”`), () => ({ ok: true, sprint: r.sprint }))
+        })
+      }
+      const sprint = { id: nextId('s', s.sprints), ...row }
       set({ sprints: [...s.sprints, sprint] })
       log(a.project.id, `created sprint “${sprint.name}”`)
       return { ok: true, sprint }
     },
 
     updateSprint: (id, patch) => {
-      if (get().source === 'real') return NOT_YET
       const s = get()
       const sprint = s.sprints.find((x) => x.id === id)
       if (!sprint) return { ok: false, error: 'Sprint not found.' }
@@ -341,9 +347,18 @@ export const useTasksStore = create((set, get) => {
       const errors = validateSprint(next, { project: a.project, sprints: s.sprints, editingId: id })
       if (Object.keys(errors).length) return { ok: false, errors }
       const saved = { ...next, name: next.name.trim(), goal: (next.goal ?? '').trim() }
-      set({ sprints: s.sprints.map((x) => (x.id === id ? saved : x)) })
       const verb = { ACTIVE: 'started', COMPLETED: 'completed', PLANNED: 'set to Planned:' }[saved.state]
-      log(a.project.id, saved.state !== sprint.state ? `${verb} sprint “${saved.name}”` : `updated sprint “${saved.name}”`)
+      const text = saved.state !== sprint.state ? `${verb} sprint “${saved.name}”` : `updated sprint “${saved.name}”`
+      if (s.source === 'real') {
+        const dbPatch = { name: saved.name, goal: saved.goal, starts_at: saved.starts_at, ends_at: saved.ends_at, state: saved.state }
+        return dbUpdateSprint(id, dbPatch).then((r) => {
+          if (!r.ok) return r
+          set((cur) => ({ sprints: cur.sprints.map((x) => (x.id === id ? r.sprint : x)) }))
+          return then(log(a.project.id, text), () => ({ ok: true, sprint: r.sprint }))
+        })
+      }
+      set({ sprints: s.sprints.map((x) => (x.id === id ? saved : x)) })
+      log(a.project.id, text)
       return { ok: true, sprint: saved }
     },
 

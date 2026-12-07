@@ -30,8 +30,8 @@ export default function SprintsView({ project }) {
   const [form, setForm] = useState(null) // { sprint? }
   const [open, setOpen] = useState({})
 
-  const transition = (s, state) => {
-    const res = updateSprint(s.id, { state })
+  const transition = async (s, state) => {
+    const res = await updateSprint(s.id, { state })
     if (!res.ok) push({ title: 'Couldn’t update the sprint', body: res.error ?? Object.values(res.errors ?? {})[0], tone: 'danger' })
     else push({ title: state === 'ACTIVE' ? 'Sprint started' : 'Sprint completed', body: s.name, tone: 'success' })
   }
