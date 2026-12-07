@@ -34,6 +34,7 @@ export default function TaskFormModal({ open, onClose, task, projects, defaultPr
   const [v, setV] = useState(blank(null))
   const [errors, setErrors] = useState({})
   const [visTouched, setVisTouched] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -56,9 +57,16 @@ export default function TaskFormModal({ open, onClose, task, projects, defaultPr
     setV((x) => ({ ...x, project_id: id, assignee_id: '', sprint_id: '', is_visible_to_client: visTouched ? x.is_visible_to_client && projectHasClient(p) : visibilityDefault(p, x.tag) }))
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    const res = editing ? updateTask(task.id, v) : createTask(v)
+    if (saving) return
+    setSaving(true)
+    let res
+    try {
+      res = await (editing ? updateTask(task.id, v) : createTask(v))
+    } finally {
+      setSaving(false)
+    }
     if (!res.ok) {
       setErrors(res.errors ?? {})
       if (res.error) push({ title: 'Couldn’t save the task', body: res.error, tone: 'danger' })
@@ -80,7 +88,7 @@ export default function TaskFormModal({ open, onClose, task, projects, defaultPr
       footer={
         <>
           <button type="button" className="btn btn-outline-neutral" onClick={onClose}>Cancel</button>
-          <button type="submit" form="task-form" className="btn btn-primary">{editing ? 'Save changes' : 'Create task'}</button>
+          <button type="submit" form="task-form" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create task'}</button>
         </>
       }
     >

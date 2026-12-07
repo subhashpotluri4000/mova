@@ -33,8 +33,8 @@ export default function MyTasksPage() {
   const projectOf = (t) => projects.find((p) => p.id === t.project_id)
   const open = mine.filter((t) => t.status !== 'DONE').length
 
-  const change = (t, status) => {
-    const res = moveTask(t.id, status)
+  const change = async (t, status) => {
+    const res = await moveTask(t.id, status)
     if (!res.ok) push({ title: 'Couldn’t change the status', body: res.error, tone: 'danger' })
     else push({ title: 'Status updated', body: `${t.key} → ${TASK_STATUSES.find((s) => s.value === status).label}`, tone: 'success' })
   }

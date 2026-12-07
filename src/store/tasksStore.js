@@ -17,6 +17,14 @@ import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
 import { useNotificationsStore } from './notificationsStore'
 import { canDecide, validateFeedback, UPDATE_MAX } from '../lib/clientPortal'
+import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity } from '../lib/realData'
+
+// Two modes (same idea as the projects store):
+//  - source 'demo': sample tasks kept in the browser; actions answer straight away.
+//  - source 'real': tasks + history live in the Supabase database. Task actions are ASYNC (callers must
+//    `await` them). The database re-checks every rule, so this file is never the only guard.
+// Sprints and time logs are still demo-only; they move to the database in the next pieces of Phase 3.
+const NOT_YET = { ok: false, error: 'Sprints and time logs are moving to the real database in the next pieces of Phase 3, so they aren’t available for real projects yet.' }
 
 // Unique even after a reload (a plain counter would restart at 0 and collide with saved ids)
 const newId = () => `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -64,18 +72,58 @@ export const useTasksStore = create((set, get) => {
     })
   }
 
+  /**
+   * Save a changed task. Demo: apply it locally. Real: ask the database (`dbPatch` = only the columns that
+   * changed) and store the row it gives back (the database sets updated_at / approved_at itself).
+   * Returns `{ ok, task }`, or a Promise of it in real mode.
+   */
+  const commitTask = (id, saved, dbPatch) => {
+    if (get().source !== 'real') {
+      set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? saved : t)) }))
+      return { ok: true, task: saved }
+    }
+    return dbUpdateTask(id, dbPatch).then((r) => {
+      if (!r.ok) return r
+      set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? r.task : t)) }))
+      return { ok: true, task: r.task }
+    })
+  }
+  /** Run `next` on the result, whether `res` is a plain value (demo) or a Promise (real). */
+  const then = (res, next) => (res instanceof Promise ? res.then(next) : next(res))
+
   return {
+    source: 'demo',
     tasks: savedWork?.tasks ?? TASKS,
     sprints: savedWork?.sprints ?? SPRINTS,
     timeLogs: savedWork?.timeLogs ?? TIME_LOGS,
     counters: savedWork?.counters ?? {},
     activity: loadSavedActivity() ?? ACTIVITY,
 
-    /** Prepend an entry to the activity feed. Internal by default (visible_to_client: false). */
-    addActivity: (entry) =>
-      set((s) => ({
-        activity: [{ id: newId(), at: new Date().toISOString(), task_key: null, visible_to_client: false, ...entry }, ...s.activity],
-      })),
+    // ── Switching between real and demo data ────────────────
+    /** After a real sign-in: replace everything with what the database let this person see. */
+    loadReal: ({ tasks, activity }) => set({ source: 'real', tasks, activity, sprints: [], timeLogs: [], counters: {} }),
+    /** On sign-out: back to the browser's saved sample data. */
+    resetToDemo: () => {
+      const sp = loadSavedProjects(USERS, isEligibleMember)
+      const w = loadSavedWork({ projectIds: new Set((sp?.projects ?? PROJECTS).map((p) => p.id)), userIds: new Set(USERS.map((u) => u.id)) })
+      set({ source: 'demo', tasks: w?.tasks ?? TASKS, sprints: w?.sprints ?? SPRINTS, timeLogs: w?.timeLogs ?? TIME_LOGS, counters: w?.counters ?? {}, activity: loadSavedActivity() ?? ACTIVITY })
+    },
+
+    /**
+     * Prepend an entry to the activity feed. Internal by default (visible_to_client: false).
+     * Real mode: also saved to the database (a Promise of `{ ok }` is returned; most callers ignore it).
+     * If the database refuses the entry, it is taken out of the feed again.
+     */
+    addActivity: (entry) => {
+      const real = get().source === 'real'
+      const full = { id: real ? crypto.randomUUID() : newId(), at: new Date().toISOString(), task_key: null, visible_to_client: false, ...entry }
+      set((s) => ({ activity: [full, ...s.activity] }))
+      if (!real) return { ok: true }
+      return dbInsertActivity(full).then((r) => {
+        if (!r.ok) set((s) => ({ activity: s.activity.filter((a) => a.id !== full.id) }))
+        return r
+      })
+    },
 
     // ── Tasks ───────────────────────────────────────────────
     createTask: (v) => {
@@ -89,6 +137,22 @@ export const useTasksStore = create((set, get) => {
       const sprint = v.sprint_id ? s.sprints.find((x) => x.id === v.sprint_id) : null
       if (v.sprint_id && (!sprint || sprint.project_id !== project.id || sprint.state === 'COMPLETED')) errors.sprint_id = 'Choose a sprint that belongs to this project and isn’t completed.'
       if (Object.keys(errors).length) return { ok: false, errors }
+
+      if (s.source === 'real') {
+        // The database hands out the task key (LUM-7) and sets the reporter and dates itself.
+        const row = {
+          project_id: project.id, title: v.title.trim(), description: (v.description ?? '').trim(), client_description: (v.client_description ?? '').trim(),
+          status: v.status, priority: v.priority, tag: v.tag, is_visible_to_client: projectHasClient(project) ? !!v.is_visible_to_client : false,
+          assignee_id: v.assignee_id || null, estimated_hours: v.estimated_hours ?? null, due_date: v.due_date || null,
+        }
+        return dbCreateTask(row).then((r) => {
+          if (!r.ok) return r
+          set((cur) => ({ tasks: [r.task, ...cur.tasks] }))
+          log(project.id, `created this ${tagLabel(r.task.tag).toLowerCase()} in ${statusLabel(r.task.status)}`, r.task.key)
+          if (r.task.status === 'DONE') checkMilestones(project.id)
+          return { ok: true, task: r.task }
+        })
+      }
 
       const n = nextKeyNumber(project, s.tasks, s.counters)
       const now = new Date().toISOString()
@@ -130,7 +194,11 @@ export const useTasksStore = create((set, get) => {
         assignee_id: next.assignee_id || null, sprint_id: next.sprint_id || null, due_date: next.due_date || null,
         approved_at: next.status === 'DONE' ? (task.status === 'DONE' ? task.approved_at : now) : null,
       }
-      set({ tasks: s.tasks.map((t) => (t.id === id ? saved : t)) })
+      // Only the columns the person can edit; the database owns key, project, dates and approved_at.
+      const dbPatch = {
+        title: saved.title, description: saved.description, client_description: saved.client_description, status: saved.status, priority: saved.priority, tag: saved.tag,
+        is_visible_to_client: saved.is_visible_to_client, assignee_id: saved.assignee_id, estimated_hours: saved.estimated_hours ?? null, due_date: saved.due_date,
+      }
 
       // One history line per thing that changed
       const userName = (uid) => ps.users.find((u) => u.id === uid)?.name ?? 'Unassigned'
@@ -146,9 +214,13 @@ export const useTasksStore = create((set, get) => {
       if ((saved.sprint_id ?? null) !== (task.sprint_id ?? null)) entries.push([saved.sprint_id ? `moved into ${sprintName(saved.sprint_id)}` : 'removed from its sprint'])
       if (saved.description !== (task.description ?? '')) entries.push(['edited the description'])
       if ((saved.client_description ?? '') !== (task.client_description ?? '')) entries.push(['edited the client-facing description'])
-      entries.forEach(([text, client, extra]) => log(project.id, text, task.key, !!client, extra))
-      if (saved.status !== task.status || saved.is_visible_to_client !== task.is_visible_to_client) checkMilestones(project.id)
-      return { ok: true, task: saved, changed: entries.length }
+
+      return then(commitTask(id, saved, dbPatch), (res) => {
+        if (!res.ok) return res
+        entries.forEach(([text, client, extra]) => log(project.id, text, task.key, !!client, extra))
+        if (saved.status !== task.status || saved.is_visible_to_client !== task.is_visible_to_client) checkMilestones(project.id)
+        return { ok: true, task: res.task, changed: entries.length }
+      })
     },
 
     /** Status change from drag-and-drop or the Move menu (DRAG_TASKS). */
@@ -161,10 +233,13 @@ export const useTasksStore = create((set, get) => {
       if (!['BACKLOG', 'IN_PROGRESS', 'CODE_REVIEW', 'UAT', 'DONE'].includes(status)) return { ok: false, error: 'Unknown status.' }
       if (task.status === status) return { ok: true, unchanged: true }
       const now = new Date().toISOString()
-      set({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, status, updated_at: now, approved_at: status === 'DONE' ? now : null } : t)) })
-      log(task.project_id, `moved from ${statusLabel(task.status)} to ${statusLabel(status)}`, task.key, task.is_visible_to_client && projectHasClient(a.project), { to: status })
-      checkMilestones(task.project_id)
-      return { ok: true, from: task.status, to: status }
+      const moved = { ...task, status, updated_at: now, approved_at: status === 'DONE' ? now : null }
+      return then(commitTask(id, moved, { status }), (res) => {
+        if (!res.ok) return res
+        log(task.project_id, `moved from ${statusLabel(task.status)} to ${statusLabel(status)}`, task.key, task.is_visible_to_client && projectHasClient(a.project), { to: status })
+        checkMilestones(task.project_id)
+        return { ok: true, from: task.status, to: status }
+      })
     },
 
     deleteTask: (id) => {
@@ -173,9 +248,13 @@ export const useTasksStore = create((set, get) => {
       if (!task) return { ok: false, error: 'Task not found.' }
       const a = actor(ACTIONS.MANAGE_TASKS, task.project_id)
       if (a.error) return a.error
-      set({ tasks: s.tasks.filter((t) => t.id !== id), timeLogs: s.timeLogs.filter((l) => l.task_id !== id) })
-      log(task.project_id, `deleted “${task.title}”`, task.key)
-      return { ok: true, task }
+      const remove = () => {
+        set((cur) => ({ tasks: cur.tasks.filter((t) => t.id !== id), timeLogs: cur.timeLogs.filter((l) => l.task_id !== id) }))
+        log(task.project_id, `deleted “${task.title}”`, task.key)
+        return { ok: true, task }
+      }
+      if (s.source === 'real') return dbDeleteTask(id).then((r) => (r.ok ? remove() : r))
+      return remove()
     },
 
     // ── Client Portal decisions (Module C) ───────────────────
@@ -193,12 +272,15 @@ export const useTasksStore = create((set, get) => {
       if (!canDecide(task, a.project)) return { ok: false, error: 'This deliverable isn’t ready for review, so it can’t be approved.' }
       const now = new Date().toISOString()
       const saved = { ...task, status: 'DONE', approved_at: now, updated_at: now }
-      set({ tasks: s.tasks.map((t) => (t.id === id ? saved : t)) })
-      const byClient = a.user.role === 'CLIENT'
-      log(task.project_id, byClient ? 'approved this deliverable' : 'approved this deliverable on behalf of the client', task.key, true, { kind: 'APPROVED', to: 'DONE' })
-      checkMilestones(task.project_id)
-      useNotificationsStore.getState().add({ type: 'APPROVAL', title: 'Approved by client', body: `${task.key} “${task.title}” was approved and moved to Done.`, audience: ['ADMIN', 'DEV'], project_id: task.project_id })
-      return { ok: true, task: saved }
+      return then(commitTask(id, saved, { status: 'DONE' }), (res) => {
+        // Real client accounts can't write to tasks yet; Phase 4 adds a safe approve action for them.
+        if (!res.ok) return res.error === NO_PERMISSION.error ? { ok: false, error: 'Approving for real client accounts arrives in Phase 4.' } : res
+        const byClient = a.user.role === 'CLIENT'
+        log(task.project_id, byClient ? 'approved this deliverable' : 'approved this deliverable on behalf of the client', task.key, true, { kind: 'APPROVED', to: 'DONE' })
+        checkMilestones(task.project_id)
+        useNotificationsStore.getState().add({ type: 'APPROVAL', title: 'Approved by client', body: `${task.key} “${task.title}” was approved and moved to Done.`, audience: ['ADMIN', 'DEV'], project_id: task.project_id })
+        return { ok: true, task: res.task }
+      })
     },
 
     /** The client asks for changes: feedback is mandatory, the task goes back to IN_PROGRESS and the note is kept in its history. */
@@ -215,10 +297,12 @@ export const useTasksStore = create((set, get) => {
       const note = feedback.trim()
       const now = new Date().toISOString()
       const saved = { ...task, status: 'IN_PROGRESS', approved_at: null, updated_at: now }
-      set({ tasks: s.tasks.map((t) => (t.id === id ? saved : t)) })
-      log(task.project_id, 'requested changes', task.key, true, { kind: 'CHANGES_REQUESTED', to: 'IN_PROGRESS', detail: note })
-      useNotificationsStore.getState().add({ type: 'UAT', title: 'Client requested changes', body: `${task.key} “${task.title}”: ${note.length > 90 ? `${note.slice(0, 90)}…` : note}`, audience: ['ADMIN', 'DEV'], project_id: task.project_id })
-      return { ok: true, task: saved }
+      return then(commitTask(id, saved, { status: 'IN_PROGRESS' }), (res) => {
+        if (!res.ok) return res.error === NO_PERMISSION.error ? { ok: false, error: 'Requesting changes for real client accounts arrives in Phase 4.' } : res
+        log(task.project_id, 'requested changes', task.key, true, { kind: 'CHANGES_REQUESTED', to: 'IN_PROGRESS', detail: note })
+        useNotificationsStore.getState().add({ type: 'UAT', title: 'Client requested changes', body: `${task.key} “${task.title}”: ${note.length > 90 ? `${note.slice(0, 90)}…` : note}`, audience: ['ADMIN', 'DEV'], project_id: task.project_id })
+        return { ok: true, task: res.task }
+      })
     },
 
     /** A short client-visible update from the team (shown in the client's activity feed). */
@@ -229,12 +313,12 @@ export const useTasksStore = create((set, get) => {
       const t = (text ?? '').trim()
       if (t.length < 3) return { ok: false, errors: { text: 'Write a short update (at least 3 characters).' } }
       if (t.length > UPDATE_MAX) return { ok: false, errors: { text: `Keep the update under ${UPDATE_MAX} characters.` } }
-      log(projectId, t, null, true, { kind: 'UPDATE' })
-      return { ok: true }
+      return then(log(projectId, t, null, true, { kind: 'UPDATE' }), (r) => (r.ok ? { ok: true } : r))
     },
 
     // ── Sprints ─────────────────────────────────────────────
     createSprint: (v) => {
+      if (get().source === 'real') return NOT_YET
       const s = get()
       const a = actor(ACTIONS.MANAGE_TASKS, v.project_id)
       if (a.error) return a.error
@@ -247,6 +331,7 @@ export const useTasksStore = create((set, get) => {
     },
 
     updateSprint: (id, patch) => {
+      if (get().source === 'real') return NOT_YET
       const s = get()
       const sprint = s.sprints.find((x) => x.id === id)
       if (!sprint) return { ok: false, error: 'Sprint not found.' }
@@ -264,6 +349,7 @@ export const useTasksStore = create((set, get) => {
 
     // ── Time logging (no billing — hours only) ───────────────
     logTime: (v) => {
+      if (get().source === 'real') return NOT_YET
       const s = get()
       const task = s.tasks.find((t) => t.id === v.task_id)
       if (!task) return { ok: false, errors: { ...validateTimeLog(v).errors, task_id: 'Choose a task.' } } // show every problem at once
@@ -278,6 +364,7 @@ export const useTasksStore = create((set, get) => {
     },
 
     removeTimeLog: (id) => {
+      if (get().source === 'real') return NOT_YET
       const s = get()
       const entry = s.timeLogs.find((l) => l.id === id)
       const task = entry && s.tasks.find((t) => t.id === entry.task_id)
@@ -292,7 +379,10 @@ export const useTasksStore = create((set, get) => {
   }
 })
 
+// Keep the browser's saved copy in step. DEMO DATA ONLY: real tasks live in the database and must never be
+// written into the demo copy.
 useTasksStore.subscribe((s, prev) => {
+  if (s.source !== 'demo' || prev.source !== 'demo') return
   if (s.activity !== prev.activity) saveActivity(s.activity)
   if (s.tasks !== prev.tasks || s.sprints !== prev.sprints || s.timeLogs !== prev.timeLogs || s.counters !== prev.counters) saveWork(s)
 })

@@ -48,8 +48,8 @@ export default function BacklogView({ project }) {
   }, [members, users, scopeIds.size]) // eslint-disable-line react-hooks/exhaustive-deps
   const unplanned = backlog.filter((t) => !t.sprint_id).length
 
-  const apply = (task, patch, okText) => {
-    const res = updateTask(task.id, patch)
+  const apply = async (task, patch, okText) => {
+    const res = await updateTask(task.id, patch)
     if (!res.ok) push({ title: 'Couldn’t update the task', body: res.error ?? Object.values(res.errors ?? {})[0], tone: 'danger' })
     else push({ title: okText, body: task.key, tone: 'success' })
   }

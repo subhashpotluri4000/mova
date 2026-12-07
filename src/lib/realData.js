@@ -8,6 +8,7 @@ export function friendlyDbError(error) {
   if (!error) return 'Something went wrong. Please try again.'
   if (error.code === '23505') return 'A project with this name or key already exists.'
   if (error.code === '42501' || error.code === 'PGRST116') return 'You don’t have permission to do that.'
+  if (error.code === '23514') return 'One of the values isn’t allowed. Please check the form and try again.'
   return error.message || 'Something went wrong. Please try again.'
 }
 
@@ -15,14 +16,54 @@ const done = (error, extra = {}) => (error ? { ok: false, error: friendlyDbError
 
 /** Everything the signed-in person is allowed to see (the database filters it for them). */
 export async function fetchWorkspace() {
-  const [pr, pj, mb] = await Promise.all([
+  const [pr, pj, mb, tk, ac, ms] = await Promise.all([
     supabase.from('profiles').select('*'),
     supabase.from('projects').select('*').order('created_at', { ascending: false }),
     supabase.from('project_members').select('*'),
+    supabase.from('tasks').select('*').order('created_at', { ascending: false }),
+    supabase.from('activity').select('*').order('at', { ascending: false }).limit(400),
+    // Milestone entries are always loaded so an old one can never be logged twice.
+    supabase.from('activity').select('*').eq('kind', 'MILESTONE'),
   ])
-  const error = pr.error || pj.error || mb.error
+  const error = pr.error || pj.error || mb.error || tk.error || ac.error || ms.error
   if (error) return done(error)
-  return { ok: true, profiles: pr.data, projects: pj.data, members: mb.data }
+  const seen = new Set()
+  const activity = [...ac.data, ...ms.data]
+    .filter((a) => !seen.has(a.id) && seen.add(a.id))
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .map(fromActivityRow)
+  return { ok: true, profiles: pr.data, projects: pj.data, members: mb.data, tasks: tk.data, activity }
+}
+
+// The app calls the "moved to" field `to`; the database column is `to_status`.
+const fromActivityRow = ({ to_status, ...rest }) => ({ ...rest, to: to_status ?? undefined })
+const toActivityRow = (e) => ({
+  id: e.id, project_id: e.project_id, actor_id: e.actor_id, text: e.text, task_key: e.task_key ?? null,
+  visible_to_client: !!e.visible_to_client, kind: e.kind ?? null, pct: e.pct ?? null, to_status: e.to ?? null, detail: e.detail ?? null, at: e.at,
+})
+
+export async function dbCreateTask(row) {
+  const { data, error } = await supabase.from('tasks').insert(row).select().single()
+  return done(error, { task: data })
+}
+
+export async function dbUpdateTask(id, patch) {
+  const { data, error } = await supabase.from('tasks').update(patch).eq('id', id).select().maybeSingle()
+  if (error) return done(error)
+  if (!data) return { ok: false, error: 'You don’t have permission to do that.' }
+  return { ok: true, task: data }
+}
+
+export async function dbDeleteTask(id) {
+  const { data, error } = await supabase.from('tasks').delete().eq('id', id).select()
+  if (error) return done(error)
+  if (!data?.length) return { ok: false, error: 'You don’t have permission to do that.' }
+  return { ok: true }
+}
+
+export async function dbInsertActivity(entry) {
+  const { error } = await supabase.from('activity').insert(toActivityRow(entry))
+  return done(error)
 }
 
 export async function dbCreateProject(project, memberIds) {

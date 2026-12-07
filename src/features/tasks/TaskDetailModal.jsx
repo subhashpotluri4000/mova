@@ -54,13 +54,13 @@ export default function TaskDetailModal({ task, onClose }) {
   const history = useMemo(() => allActivity.filter((a) => a.task_key === task.key && a.project_id === task.project_id), [allActivity, task.key, task.project_id])
   const logged = sumHours(logs)
 
-  const changeStatus = (status) => {
-    const res = moveTask(task.id, status)
+  const changeStatus = async (status) => {
+    const res = await moveTask(task.id, status)
     if (!res.ok) push({ title: 'Couldn’t change the status', body: res.error, tone: 'danger' })
     else if (!res.unchanged) push({ title: 'Status updated', body: `${task.key} moved to ${TASK_STATUSES.find((s) => s.value === status).label}.`, tone: 'success' })
   }
-  const doDelete = () => {
-    const res = deleteTask(task.id)
+  const doDelete = async () => {
+    const res = await deleteTask(task.id)
     setConfirmDelete(false)
     if (!res.ok) return push({ title: 'Couldn’t delete the task', body: res.error, tone: 'danger' })
     push({ title: 'Task deleted', body: `${task.key} and its time entries were removed.`, tone: 'info' })

@@ -42,8 +42,8 @@ export default function BoardView({ project }) {
     return m
   }, [timeLogs])
 
-  const move = (task, status) => {
-    const res = moveTask(task.id, status)
+  const move = async (task, status) => {
+    const res = await moveTask(task.id, status)
     if (!res.ok) push({ title: 'Couldn’t move the task', body: res.error, tone: 'danger' })
     else if (!res.unchanged) push({ title: 'Task moved', body: `${task.key} → ${TASK_STATUSES.find((s) => s.value === status).label}`, tone: 'success' })
   }

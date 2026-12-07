@@ -14,9 +14,9 @@ export default function PostUpdateCard({ project }) {
   const [error, setError] = useState(null)
   if (project.type !== 'CLIENT_WORK' || project.status !== 'ACTIVE') return null
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    const r = postProjectUpdate(project.id, text)
+    const r = await postProjectUpdate(project.id, text)
     if (!r.ok) {
       if (r.errors?.text) return setError(r.errors.text)
       return push({ title: 'Couldn’t post the update', body: r.error, tone: 'danger' })

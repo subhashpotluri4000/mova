@@ -46,17 +46,17 @@ export function ClientTaskModal({ task, project, onClose }) {
   const submitted = inReview ? entries.find((a) => statusTarget(a) === 'UAT') : null
   const lead = users.find((u) => u.id === members.find((m) => m.project_id === project.id && m.is_project_lead)?.user_id)
 
-  const approve = () => {
-    const r = approveTask(task.id)
+  const approve = async () => {
+    const r = await approveTask(task.id)
     setConfirming(false)
     if (!r.ok) return push({ title: 'Couldn’t approve this deliverable', body: r.error, tone: 'danger' })
     push({ title: 'Deliverable approved', body: `“${task.title}” is now approved. Thank you!`, tone: 'success' })
   }
-  const submitChanges = (e) => {
+  const submitChanges = async (e) => {
     e.preventDefault()
     const err = validateFeedback(feedback)
     if (err) return setFbError(err)
-    const r = requestChanges(task.id, feedback)
+    const r = await requestChanges(task.id, feedback)
     if (!r.ok) {
       if (r.errors?.feedback) return setFbError(r.errors.feedback)
       return push({ title: 'Couldn’t send your feedback', body: r.error, tone: 'danger' })

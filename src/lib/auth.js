@@ -2,6 +2,7 @@
 import { supabase } from './supabase'
 import { useSessionStore } from '../store/sessionStore'
 import { useProjectsStore } from '../store/projectsStore'
+import { useTasksStore } from '../store/tasksStore'
 import { useUiStore } from '../store/uiStore'
 import { USERS } from '../mock/users'
 import { ROLE_LABELS } from './permissions'
@@ -35,6 +36,7 @@ function addRealUser(profile) {
 function removeRealUsers() {
   for (let i = USERS.length - 1; i >= 0; i--) if (USERS[i].isReal) USERS.splice(i, 1)
   useProjectsStore.getState().resetToDemo()
+  useTasksStore.getState().resetToDemo()
 }
 
 const toast = (t) => useUiStore.getState().pushToast(t)
@@ -60,6 +62,7 @@ async function applySession(authUser) {
   const people = ws.profiles.some((p) => p.id === data.id) ? ws.profiles : [...ws.profiles, data]
   const users = people.map(addRealUser)
   useProjectsStore.getState().loadReal({ users, projects: ws.projects, members: ws.members })
+  useTasksStore.getState().loadReal({ tasks: ws.tasks, activity: ws.activity })
   useSessionStore.getState().setReal(data.id)
 }
 
