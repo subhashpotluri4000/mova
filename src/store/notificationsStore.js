@@ -7,7 +7,7 @@ import { PROJECTS } from '../mock/projects'
 import { loadSavedProjects, loadSavedNotifications, saveNotifications } from '../lib/demoStorage'
 import { USERS } from '../mock/users'
 import { isEligibleMember } from '../lib/projectRules'
-import { dbMarkNotificationsRead, fromNotificationRow } from '../lib/realData'
+import { dbMarkNotificationsRead, dbFetchNotifications, fromNotificationRow } from '../lib/realData'
 
 const savedProjects = loadSavedProjects(USERS, isEligibleMember)
 const saved = loadSavedNotifications(new Set((savedProjects?.projects ?? PROJECTS).map((p) => p.id)))
@@ -22,6 +22,12 @@ export const useNotificationsStore = create((set, get) => ({
   },
   loadReal: (rows) => set({ source: 'real', items: rows }),
   resetToDemo: () => set({ source: 'demo', items: loadSavedNotifications(new Set(PROJECTS.map((p) => p.id))) ?? NOTIFICATIONS }),
+  /** Real mode: fetch them again (safety net for a missed live push). */
+  refresh: async () => {
+    if (get().source !== 'real') return
+    const r = await dbFetchNotifications()
+    if (r.ok && get().source === 'real') set({ items: r.items })
+  },
   /** A new one arrived live from the database. */
   receive: (row) => {
     if (get().source !== 'real' || !row?.id) return

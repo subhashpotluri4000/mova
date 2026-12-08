@@ -247,3 +247,10 @@ export async function dbFetchWork() {
   const activity = [...ac.data, ...ms.data].filter((a) => !seen.has(a.id) && seen.add(a.id)).sort((a, b) => new Date(b.at) - new Date(a.at)).map(fromActivityRow)
   return { ok: true, tasks: tk.data, activity }
 }
+
+/** The newest notifications again (safety net in case a live push was missed). */
+export async function dbFetchNotifications() {
+  const { data, error } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100)
+  if (error) return done(error)
+  return { ok: true, items: data.map(fromNotificationRow) }
+}

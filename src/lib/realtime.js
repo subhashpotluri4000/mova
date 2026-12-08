@@ -1,26 +1,36 @@
-// Live chat and notifications (Phase 5, pieces 2 and 3). While a real person is signed in, the database tells the browser the moment a
-// new message arrives, so nobody has to refresh. The database only sends messages this person may read
-// (the same row security as normal reads), so a client never receives an internal message.
+// Live chat, notifications and boards (Phase 5). While a real person is signed in, the database tells the browser
+// the moment something changes, so nobody has to refresh. The database only sends what this person may read
+// (the same row security as normal reads), so a client never receives an internal message or a hidden task.
+//
+// Safety net: live connections can drop (sleeping laptop, bad wifi). So we also re-check the database every
+// 20 seconds, when the tab comes back into view, and whenever the live connection (re)connects.
 import { supabase } from './supabase'
 import { useChatStore } from '../store/chatStore'
-import { fromMessageRow } from './realData'
 import { useNotificationsStore } from '../store/notificationsStore'
 import { useTasksStore } from '../store/tasksStore'
 
 let channel = null
 let workTimer = null
+let pollTimer = null
+let retryTimer = null
+let active = false
 
 // Tasks or their history changed somewhere: fetch them again shortly (bursts of changes become one fetch).
-// The database only sends / returns what this person may see, so a client never learns about hidden tasks.
 function scheduleWorkRefresh() {
   clearTimeout(workTimer)
   workTimer = setTimeout(() => useTasksStore.getState().refreshWork(), 400)
 }
 
-export function startChatRealtime() {
-  stopChatRealtime()
+function catchUp() {
+  useChatStore.getState().refresh()
+  useNotificationsStore.getState().refresh()
+  useTasksStore.getState().refreshWork()
+}
+const onVisible = () => { if (document.visibilityState === 'visible') catchUp() }
+
+function subscribe() {
   channel = supabase
-    .channel('mova-chat')
+    .channel('mova-live')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
       useChatStore.getState().receive(payload.new)
     })
@@ -31,14 +41,26 @@ export function startChatRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, scheduleWorkRefresh)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, scheduleWorkRefresh)
     .subscribe((status) => {
-      // After a dropped connection comes back, fetch anything missed in the meantime.
-      if (status === 'SUBSCRIBED') { useChatStore.getState().refresh(); useTasksStore.getState().refreshWork() }
+      if (status === 'SUBSCRIBED') catchUp()
+      if (active && ['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+        // connection lost: start a fresh one in a few seconds
+        clearTimeout(retryTimer)
+        retryTimer = setTimeout(() => { if (active) { if (channel) supabase.removeChannel(channel); subscribe() } }, 3000)
+      }
     })
 }
 
-export function stopChatRealtime() {
-  clearTimeout(workTimer)
-  if (channel) { supabase.removeChannel(channel); channel = null }
+export function startChatRealtime() {
+  stopChatRealtime()
+  active = true
+  subscribe()
+  pollTimer = setInterval(catchUp, 20000)
+  document.addEventListener('visibilitychange', onVisible)
 }
 
-export { fromMessageRow }
+export function stopChatRealtime() {
+  active = false
+  clearTimeout(workTimer); clearTimeout(retryTimer); clearInterval(pollTimer)
+  document.removeEventListener('visibilitychange', onVisible)
+  if (channel) { supabase.removeChannel(channel); channel = null }
+}
