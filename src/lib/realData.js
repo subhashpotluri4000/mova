@@ -233,3 +233,17 @@ export async function dbMarkNotificationsRead({ ids, ref }) {
   const { error } = await q
   return done(error)
 }
+
+/** Tasks and their history again (used to keep boards live). The database only returns what this person may see. */
+export async function dbFetchWork() {
+  const [tk, ac, ms] = await Promise.all([
+    supabase.from('tasks').select('*').order('created_at', { ascending: false }),
+    supabase.from('activity').select('*').order('at', { ascending: false }).limit(400),
+    supabase.from('activity').select('*').eq('kind', 'MILESTONE'),
+  ])
+  const error = tk.error || ac.error || ms.error
+  if (error) return done(error)
+  const seen = new Set()
+  const activity = [...ac.data, ...ms.data].filter((a) => !seen.has(a.id) && seen.add(a.id)).sort((a, b) => new Date(b.at) - new Date(a.at)).map(fromActivityRow)
+  return { ok: true, tasks: tk.data, activity }
+}

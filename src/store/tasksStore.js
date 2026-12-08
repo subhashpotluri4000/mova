@@ -17,7 +17,7 @@ import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
 import { useNotificationsStore } from './notificationsStore'
 import { canDecide, validateFeedback, UPDATE_MAX } from '../lib/clientPortal'
-import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint, dbLogTime, dbDeleteTimeLog, dbClientDecide } from '../lib/realData'
+import { dbCreateTask, dbUpdateTask, dbDeleteTask, dbInsertActivity, dbCreateSprint, dbUpdateSprint, dbLogTime, dbDeleteTimeLog, dbClientDecide, dbFetchWork } from '../lib/realData'
 
 // Two modes (same idea as the projects store):
 //  - source 'demo': sample tasks kept in the browser; actions answer straight away.
@@ -111,6 +111,12 @@ export const useTasksStore = create((set, get) => {
 
     // ── Switching between real and demo data ────────────────
     /** After a real sign-in: replace everything with what the database let this person see. */
+    /** Real mode: fetch tasks and history again, so boards follow changes other people make. */
+    refreshWork: async () => {
+      if (get().source !== 'real') return
+      const r = await dbFetchWork()
+      if (r.ok && get().source === 'real') set({ tasks: r.tasks, activity: r.activity })
+    },
     loadReal: ({ tasks, activity, sprints, timeLogs }) => set({ source: 'real', tasks, activity, sprints: sprints ?? [], timeLogs: timeLogs ?? [], counters: {} }),
     /** On sign-out: back to the browser's saved sample data. */
     resetToDemo: () => {
