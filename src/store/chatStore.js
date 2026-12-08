@@ -14,6 +14,7 @@ import { isEligibleMember } from '../lib/projectRules'
 import { accessibleConversations, openConversation, canPost, canDirectMessage, validateMessage, dmId, leadOf } from '../lib/chatRules'
 import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
+import { useNotificationsStore } from './notificationsStore'
 import { dbSendMessage, dbMarkRead, dbRefreshMessages, fromMessageRow } from '../lib/realData'
 
 const NOT_FOUND = { ok: false, error: 'We couldn’t find that conversation.' }
@@ -126,6 +127,7 @@ export const useChatStore = create((set, get) => {
         set((s) => ({ reads: [...s.reads.filter((r) => !(r.user_id === me.id && r.conversation_id === convId)), { user_id: me.id, conversation_id: convId, at: latest }] }))
         if (get().source === 'real') dbMarkRead(me.id, convId, latest)
       }
+      if (get().source === 'real') useNotificationsStore.getState().markChatRead(convId)
       return { ok: true }
     },
 

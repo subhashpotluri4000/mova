@@ -19,7 +19,7 @@ export default function NotificationsMenu() {
   // Only notifications for this role, in projects this user may access
   const mine = useMemo(() => {
     const ids = new Set(projects.map((p) => p.id))
-    return items.filter((n) => n.audience.includes(user.role) && ids.has(n.project_id)).sort((a, b) => new Date(b.at) - new Date(a.at))
+    return items.filter((n) => (n.audience ? n.audience.includes(user.role) : true) && (!n.project_id || ids.has(n.project_id))).sort((a, b) => new Date(b.at) - new Date(a.at))
   }, [items, user.role, projects])
   const unread = mine.filter((n) => !n.read)
   const shown = tab === 'unread' ? unread : mine

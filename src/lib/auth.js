@@ -4,6 +4,7 @@ import { useSessionStore } from '../store/sessionStore'
 import { useProjectsStore } from '../store/projectsStore'
 import { useTasksStore } from '../store/tasksStore'
 import { useChatStore } from '../store/chatStore'
+import { useNotificationsStore } from '../store/notificationsStore'
 import { useUiStore } from '../store/uiStore'
 import { USERS } from '../mock/users'
 import { ROLE_LABELS } from './permissions'
@@ -41,6 +42,7 @@ function removeRealUsers() {
   useProjectsStore.getState().resetToDemo()
   useTasksStore.getState().resetToDemo()
   useChatStore.getState().resetToDemo()
+  useNotificationsStore.getState().resetToDemo()
 }
 
 const toast = (t) => useUiStore.getState().pushToast(t)
@@ -68,6 +70,7 @@ async function applySession(authUser) {
   useProjectsStore.getState().loadReal({ users, projects: ws.projects, members: ws.members })
   useTasksStore.getState().loadReal({ tasks: ws.tasks, activity: ws.activity, sprints: ws.sprints, timeLogs: ws.timeLogs })
   useChatStore.getState().loadReal(ws.chat)
+  useNotificationsStore.getState().loadReal(ws.notifications)
   useSessionStore.getState().setReal(data.id)
   startChatRealtime()
 }

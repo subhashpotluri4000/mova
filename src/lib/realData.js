@@ -16,7 +16,7 @@ const done = (error, extra = {}) => (error ? { ok: false, error: friendlyDbError
 
 /** Everything the signed-in person is allowed to see (the database filters it for them). */
 export async function fetchWorkspace() {
-  const [pr, pj, mb, tk, ac, ms, sp, tl, ch] = await Promise.all([
+  const [pr, pj, mb, tk, ac, ms, sp, tl, ch, nf] = await Promise.all([
     supabase.from('profiles').select('*'),
     supabase.from('projects').select('*').order('created_at', { ascending: false }),
     supabase.from('project_members').select('*'),
@@ -27,15 +27,16 @@ export async function fetchWorkspace() {
     supabase.from('sprints').select('*').order('starts_at', { ascending: true }),
     supabase.from('time_logs').select('*').order('logged_at', { ascending: false }),
     fetchChat(),
+    supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100),
   ])
-  const error = pr.error || pj.error || mb.error || tk.error || ac.error || ms.error || sp.error || tl.error || ch.error
+  const error = pr.error || pj.error || mb.error || tk.error || ac.error || ms.error || sp.error || tl.error || ch.error || nf.error
   if (error) return done(error)
   const seen = new Set()
   const activity = [...ac.data, ...ms.data]
     .filter((a) => !seen.has(a.id) && seen.add(a.id))
     .sort((a, b) => new Date(b.at) - new Date(a.at))
     .map(fromActivityRow)
-  return { ok: true, profiles: pr.data, projects: pj.data, members: mb.data, tasks: tk.data, activity, sprints: sp.data, timeLogs: tl.data.map(fromLogRow), chat: ch.chat }
+  return { ok: true, profiles: pr.data, projects: pj.data, members: mb.data, tasks: tk.data, activity, sprints: sp.data, timeLogs: tl.data.map(fromLogRow), chat: ch.chat, notifications: nf.data.map(fromNotificationRow) }
 }
 
 // The app calls the "moved to" field `to`; the database column is `to_status`.
@@ -218,5 +219,17 @@ export async function dbSendMessage(conv, body) {
 /** Remember how far this person has read a conversation. Failure is silent: the marker is only a convenience. */
 export async function dbMarkRead(userId, conversationId, at) {
   const { error } = await supabase.from('chat_reads').upsert({ user_id: userId, conversation_id: conversationId, last_read_at: at }, { onConflict: 'user_id,conversation_id' })
+  return done(error)
+}
+
+// ── Notifications (Phase 5, piece 3) ───────────────────────────────────────────────────────────
+// The database creates them (triggers); the browser can only read its own and mark them read.
+export const fromNotificationRow = (n) => ({ id: n.id, type: n.type, title: n.title, body: n.body, at: new Date(n.created_at).toISOString(), read: n.read, project_id: n.project_id, ref: n.ref ?? null })
+
+/** Mark some notifications read: by id list, or every unread chat one of a conversation (`ref`). Silent on failure. */
+export async function dbMarkNotificationsRead({ ids, ref }) {
+  let q = supabase.from('notifications').update({ read: true }).eq('read', false)
+  q = ids ? q.in('id', ids) : q.eq('ref', ref)
+  const { error } = await q
   return done(error)
 }
