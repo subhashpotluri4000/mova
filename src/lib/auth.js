@@ -8,6 +8,7 @@ import { useUiStore } from '../store/uiStore'
 import { USERS } from '../mock/users'
 import { ROLE_LABELS } from './permissions'
 import { fetchWorkspace } from './realData'
+import { startChatRealtime, stopChatRealtime } from './realtime'
 
 // TEMPORARY BRIDGE (until Steps 3-5 move projects, tasks and chat into the database):
 // the mock stores look people up in the shared USERS list, so a real account is added to that
@@ -35,6 +36,7 @@ function addRealUser(profile) {
 
 // On sign-out: drop the real people from the shared list and go back to the demo projects.
 function removeRealUsers() {
+  stopChatRealtime()
   for (let i = USERS.length - 1; i >= 0; i--) if (USERS[i].isReal) USERS.splice(i, 1)
   useProjectsStore.getState().resetToDemo()
   useTasksStore.getState().resetToDemo()
@@ -67,6 +69,7 @@ async function applySession(authUser) {
   useTasksStore.getState().loadReal({ tasks: ws.tasks, activity: ws.activity, sprints: ws.sprints, timeLogs: ws.timeLogs })
   useChatStore.getState().loadReal(ws.chat)
   useSessionStore.getState().setReal(data.id)
+  startChatRealtime()
 }
 
 /** Call once when the app starts. Restores a saved session and keeps the app in step with Supabase. */

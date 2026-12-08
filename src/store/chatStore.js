@@ -14,7 +14,7 @@ import { isEligibleMember } from '../lib/projectRules'
 import { accessibleConversations, openConversation, canPost, canDirectMessage, validateMessage, dmId, leadOf } from '../lib/chatRules'
 import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
-import { dbSendMessage, dbMarkRead, dbRefreshMessages } from '../lib/realData'
+import { dbSendMessage, dbMarkRead, dbRefreshMessages, fromMessageRow } from '../lib/realData'
 
 const NOT_FOUND = { ok: false, error: 'We couldn’t find that conversation.' }
 const newId = () => `cm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -91,6 +91,17 @@ export const useChatStore = create((set, get) => {
       const r = await dbRefreshMessages()
       if (!r.ok || get().source !== 'real') return
       set((s) => ({ messages: r.messages, dms: [...s.dms, ...r.dms.filter((d) => !s.dms.some((x) => x.id === d.id))] }))
+    },
+
+    /** Real mode: a new message arrived live from the database. */
+    receive: (row) => {
+      if (get().source !== 'real' || !row?.id) return
+      const m = fromMessageRow(row)
+      set((s) => {
+        if (s.messages.some((x) => x.id === m.id)) return s
+        const dm = row.kind === 'dm' && !s.dms.some((d) => d.id === m.conversation_id) ? [{ id: m.conversation_id, user_ids: [row.dm_a, row.dm_b] }] : []
+        return { messages: [...s.messages, m], dms: [...s.dms, ...dm] }
+      })
     },
 
     /** Conversations the signed-in person may open (the single source for lists, search, badges). */
