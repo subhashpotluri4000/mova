@@ -42,6 +42,8 @@ export default function ChatPage() {
 
   // Fake presence changes while the chat page is open
   useEffect(() => useChatStore.getState().startPresenceSim(), [])
+  // Real chat: catch up on anything sent while this page was closed
+  useEffect(() => { useChatStore.getState().refresh() }, [])
 
   const byConv = useMemo(() => {
     const map = new Map()

@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { useSessionStore } from '../store/sessionStore'
 import { useProjectsStore } from '../store/projectsStore'
 import { useTasksStore } from '../store/tasksStore'
+import { useChatStore } from '../store/chatStore'
 import { useUiStore } from '../store/uiStore'
 import { USERS } from '../mock/users'
 import { ROLE_LABELS } from './permissions'
@@ -19,7 +20,7 @@ const toUser = (p) => ({
   title: p.title || ROLE_LABELS[p.role],
   company: p.company || undefined,
   color: p.color,
-  presence: 'online',
+  // no presence: real people are not shown as online/offline (that needs a real presence feature)
   created_at: p.created_at,
   isReal: true,
 })
@@ -37,6 +38,7 @@ function removeRealUsers() {
   for (let i = USERS.length - 1; i >= 0; i--) if (USERS[i].isReal) USERS.splice(i, 1)
   useProjectsStore.getState().resetToDemo()
   useTasksStore.getState().resetToDemo()
+  useChatStore.getState().resetToDemo()
 }
 
 const toast = (t) => useUiStore.getState().pushToast(t)
@@ -63,6 +65,7 @@ async function applySession(authUser) {
   const users = people.map(addRealUser)
   useProjectsStore.getState().loadReal({ users, projects: ws.projects, members: ws.members })
   useTasksStore.getState().loadReal({ tasks: ws.tasks, activity: ws.activity, sprints: ws.sprints, timeLogs: ws.timeLogs })
+  useChatStore.getState().loadReal(ws.chat)
   useSessionStore.getState().setReal(data.id)
 }
 

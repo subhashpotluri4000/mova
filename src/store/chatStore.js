@@ -1,5 +1,7 @@
-// Chat (Module D). Everything is simulated in the browser: messages are saved to localStorage, replies and
-// "typing" come from a timer, and presence is a fake toggle. Nothing is sent anywhere.
+// Chat (Module D). Two sources, like the other stores:
+//  - 'demo': everything is simulated in the browser (messages in localStorage, replies from a timer, fake presence).
+//  - 'real': messages live in the database (Phase 5). The database's row security decides who may read or post;
+//           no simulated replies, typing or presence in this mode.
 //
 // Like the other stores, EVERY action re-checks the central rules in lib/chatRules.js (can this person open this
 // conversation? may they post?) and returns { ok, ... } — so the UI hiding a button is never the only protection.
@@ -12,6 +14,7 @@ import { isEligibleMember } from '../lib/projectRules'
 import { accessibleConversations, openConversation, canPost, canDirectMessage, validateMessage, dmId, leadOf } from '../lib/chatRules'
 import { useSessionStore } from './sessionStore'
 import { useProjectsStore } from './projectsStore'
+import { dbSendMessage, dbMarkRead, dbRefreshMessages } from '../lib/realData'
 
 const NOT_FOUND = { ok: false, error: 'We couldn’t find that conversation.' }
 const newId = () => `cm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -69,8 +72,26 @@ export const useChatStore = create((set, get) => {
 
   return {
     ...start,
+    source: 'demo', // 'demo' | 'real'
     typing: {}, // { [conversationId]: userId } — never saved
     presence: {}, // { [userId]: 'online' | 'away' | 'offline' } overrides the mock presence — never saved
+
+    /** Switch to the real database chat (called by auth.js after sign-in). */
+    loadReal: ({ messages, dms, reads }) => {
+      timers.forEach(clearTimeout); timers.clear()
+      set({ source: 'real', messages, dms, reads, typing: {}, presence: {} })
+    },
+    resetToDemo: () => {
+      const { projects, members } = useProjectsStore.getState()
+      set({ source: 'demo', ...(loadSavedChat({ userIds: new Set(USERS.map((u) => u.id)) }) ?? defaultChat(projects, members)), typing: {}, presence: {} })
+    },
+    /** Real mode: fetch the newest messages again (until live updates arrive in the next piece). */
+    refresh: async () => {
+      if (get().source !== 'real') return
+      const r = await dbRefreshMessages()
+      if (!r.ok || get().source !== 'real') return
+      set((s) => ({ messages: r.messages, dms: [...s.dms, ...r.dms.filter((d) => !s.dms.some((x) => x.id === d.id))] }))
+    },
 
     /** Conversations the signed-in person may open (the single source for lists, search, badges). */
     conversationsFor: (userId) => accessibleConversations(USERS.find((u) => u.id === userId), ctxOf(get().dms)),
@@ -92,6 +113,7 @@ export const useChatStore = create((set, get) => {
       const cur = lastReadOf(me.id, convId)
       if (latest && (!cur || latest > cur)) {
         set((s) => ({ reads: [...s.reads.filter((r) => !(r.user_id === me.id && r.conversation_id === convId)), { user_id: me.id, conversation_id: convId, at: latest }] }))
+        if (get().source === 'real') dbMarkRead(me.id, convId, latest)
       }
       return { ok: true }
     },
@@ -105,6 +127,15 @@ export const useChatStore = create((set, get) => {
       if (!gate.ok) return { ok: false, error: gate.reason }
       const err = validateMessage(body)
       if (err) return { ok: false, errors: { body: err }, error: err }
+      if (get().source === 'real') {
+        // Real chat: the database stores it (and re-checks every rule). The screen shows it once it is saved.
+        return dbSendMessage(conv, body.trim()).then((r) => {
+          if (!r.ok) return { ok: false, error: r.error }
+          set((s) => (s.messages.some((m) => m.id === r.message.id) ? s : { messages: [...s.messages, r.message] }))
+          get().markRead(convId)
+          return { ok: true, message: r.message }
+        })
+      }
       const msg = deliver(convId, me.id, body.trim())
       get().markRead(convId)
 
@@ -140,7 +171,7 @@ export const useChatStore = create((set, get) => {
 
     /** Fake presence: every so often a staff member goes online/away/offline. Returns a stop function. */
     startPresenceSim: () => {
-      if (presenceTimer) return () => {}
+      if (presenceTimer || get().source === 'real') return () => {}
       const tick = () => {
         const staff = USERS.filter((u) => u.role !== 'CLIENT' && u.id !== useSessionStore.getState().userId)
         const u = pick(staff)
@@ -155,12 +186,13 @@ export const useChatStore = create((set, get) => {
 })
 
 useChatStore.subscribe((s, prev) => {
-  if (s.dms !== prev.dms || s.messages !== prev.messages || s.reads !== prev.reads) saveChat(s)
+  if (s.source === 'demo' && (s.dms !== prev.dms || s.messages !== prev.messages || s.reads !== prev.reads)) saveChat(s)
 })
 
 /** Reset Demo Data hook: back to the seeded conversations (and cancel any pending simulated replies). */
 export function resetChat() {
   timers.forEach(clearTimeout); timers.clear()
   const { projects, members } = useProjectsStore.getState()
+  if (useChatStore.getState().source === 'real') return
   useChatStore.setState({ ...defaultChat(projects, members), typing: {}, presence: {} })
 }

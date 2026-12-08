@@ -12,21 +12,26 @@ export default function MessagePane({ conv, other, otherPresence, items, typingN
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const scroller = useRef(null)
+  const [sending, setSending] = useState(false)
   const boxRef = useRef(null)
 
   // Always land on the newest message, and follow new ones / the typing indicator.
   useEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight }, [conv.id, items.length, typingName])
   useEffect(() => { setText(''); setError('') }, [conv.id])
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e?.preventDefault()
-    const res = onSend(text)
-    if (res.ok) { setText(''); setError(''); boxRef.current?.focus() } else setError(res.error)
+    if (sending) return
+    setSending(true)
+    try {
+      const res = await onSend(text) // instant in demo mode, a database save in real mode
+      if (res.ok) { setText(''); setError(''); boxRef.current?.focus() } else setError(res.error)
+    } finally { setSending(false) }
   }
   const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e) }
 
   let lastDay = ''
-  const status = conv.type === 'dm' ? ({ online: 'Online', away: 'Away', offline: 'Offline' }[otherPresence] ?? 'Offline') : conv.description
+  const status = conv.type === 'dm' ? ({ online: 'Online', away: 'Away', offline: 'Offline' }[otherPresence] ?? conv.description) : conv.description
 
   return (
     <section className="ap-chat__pane" aria-label={`Conversation: ${conv.name}`}>
@@ -91,7 +96,7 @@ export default function MessagePane({ conv, other, otherPresence, items, typingN
               onKeyDown={onKey}
               aria-label="Message"
             />
-            <button className="btn btn-primary ap-chat__send" type="submit" aria-label="Send message"><Send size={17} /><span className="ap-hide-mobile">Send</span></button>
+            <button className="btn btn-primary ap-chat__send" type="submit" aria-label="Send message" disabled={sending}><Send size={17} /><span className="ap-hide-mobile">Send</span></button>
           </div>
           {text.length > MESSAGE_MAX - 200 && <div className="ap-chat__count">{text.length}/{MESSAGE_MAX}</div>}
         </form>

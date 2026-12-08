@@ -14,7 +14,7 @@ function Person({ user, lead, viewer }) {
       <PresenceAvatar user={user} size={32} />
       <span className="min-w-0">
         <span className="d-block fw-semibold text-truncate">{user.name}{user.id === viewer.id && <span className="text-muted-2 fw-normal"> (you)</span>}</span>
-        <span className="d-block text-muted-2" style={{ fontSize: '0.74rem' }}>{PRESENCE_LABEL[presence] ?? 'Offline'}</span>
+        <span className="d-block text-muted-2" style={{ fontSize: '0.74rem' }}>{PRESENCE_LABEL[presence] ?? user.title ?? ''}</span>
       </span>
       <span className="ms-auto flex-shrink-0">{lead ? <Pill tone="primary">Project Lead</Pill> : <RoleBadge role={user.role} />}</span>
     </li>

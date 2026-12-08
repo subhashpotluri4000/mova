@@ -100,7 +100,8 @@ export function validateMessage(body) {
  * Project Lead; every other agency person shows as "Project team" (same rule as the Client Portal feed).
  */
 export function senderView(sender, viewer, leadId) {
-  if (!sender) return { name: 'Unknown', user: null, hidden: false }
+  // A client is never allowed to look up agency staff other than their Project Lead, so those senders arrive as unknown.
+  if (!sender) return viewer.role === ROLES.CLIENT ? { name: 'Project team', user: null, hidden: true } : { name: 'Unknown', user: null, hidden: false }
   if (sender.id === viewer.id) return { name: 'You', user: sender, hidden: false, mine: true }
   if (viewer.role !== ROLES.CLIENT || sender.role === ROLES.CLIENT || sender.id === leadId) return { name: sender.name, user: sender, hidden: false }
   return { name: 'Project team', user: null, hidden: true }

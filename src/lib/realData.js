@@ -16,7 +16,7 @@ const done = (error, extra = {}) => (error ? { ok: false, error: friendlyDbError
 
 /** Everything the signed-in person is allowed to see (the database filters it for them). */
 export async function fetchWorkspace() {
-  const [pr, pj, mb, tk, ac, ms, sp, tl] = await Promise.all([
+  const [pr, pj, mb, tk, ac, ms, sp, tl, ch] = await Promise.all([
     supabase.from('profiles').select('*'),
     supabase.from('projects').select('*').order('created_at', { ascending: false }),
     supabase.from('project_members').select('*'),
@@ -26,15 +26,16 @@ export async function fetchWorkspace() {
     supabase.from('activity').select('*').eq('kind', 'MILESTONE'),
     supabase.from('sprints').select('*').order('starts_at', { ascending: true }),
     supabase.from('time_logs').select('*').order('logged_at', { ascending: false }),
+    fetchChat(),
   ])
-  const error = pr.error || pj.error || mb.error || tk.error || ac.error || ms.error || sp.error || tl.error
+  const error = pr.error || pj.error || mb.error || tk.error || ac.error || ms.error || sp.error || tl.error || ch.error
   if (error) return done(error)
   const seen = new Set()
   const activity = [...ac.data, ...ms.data]
     .filter((a) => !seen.has(a.id) && seen.add(a.id))
     .sort((a, b) => new Date(b.at) - new Date(a.at))
     .map(fromActivityRow)
-  return { ok: true, profiles: pr.data, projects: pj.data, members: mb.data, tasks: tk.data, activity, sprints: sp.data, timeLogs: tl.data.map(fromLogRow) }
+  return { ok: true, profiles: pr.data, projects: pj.data, members: mb.data, tasks: tk.data, activity, sprints: sp.data, timeLogs: tl.data.map(fromLogRow), chat: ch.chat }
 }
 
 // The app calls the "moved to" field `to`; the database column is `to_status`.
@@ -159,4 +160,63 @@ export async function dbClientDecide(taskId, decision, feedback) {
   ])
   const activity = [...(recent.data ?? []), ...(miles.data ?? [])].map(fromActivityRow)
   return { ok: true, task, activity }
+}
+
+// ── Chat (Phase 5) ─────────────────────────────────────────────────────────────────────────────
+// The database decides which messages each person may read or post (row security), so these helpers just ask.
+// Only the newest 500 messages are loaded for now.
+const CHAT_LIMIT = 500
+const MSG_COLS = 'id, conversation_id, kind, project_id, dm_a, dm_b, sender_id, body, created_at'
+
+// Timestamps are normalised to one format so "is this newer than the last read marker?" is a plain text comparison.
+const iso = (t) => new Date(t).toISOString()
+export const fromMessageRow = (m) => ({ id: m.id, conversation_id: m.conversation_id, sender_id: m.sender_id, body: m.body, at: iso(m.created_at) })
+
+/** 1-on-1 conversations are not stored on their own: they exist because a message does. */
+function dmsFrom(rows) {
+  const map = new Map()
+  rows.filter((m) => m.kind === 'dm').forEach((m) => map.set(m.conversation_id, { id: m.conversation_id, user_ids: [m.dm_a, m.dm_b] }))
+  return [...map.values()]
+}
+
+/** The newest messages the person may read, plus their own "last read" markers. */
+export async function fetchChat() {
+  const [mg, rd] = await Promise.all([
+    supabase.from('messages').select(MSG_COLS).order('created_at', { ascending: false }).limit(CHAT_LIMIT),
+    supabase.from('chat_reads').select('*'),
+  ])
+  const error = mg.error || rd.error
+  if (error) return { error }
+  const rows = [...mg.data].reverse()
+  return {
+    chat: {
+      messages: rows.map(fromMessageRow),
+      dms: dmsFrom(rows),
+      reads: rd.data.map((r) => ({ user_id: r.user_id, conversation_id: r.conversation_id, at: iso(r.last_read_at) })),
+    },
+  }
+}
+
+/** Just the messages again (used to catch up). */
+export async function dbRefreshMessages() {
+  const { data, error } = await supabase.from('messages').select(MSG_COLS).order('created_at', { ascending: false }).limit(CHAT_LIMIT)
+  if (error) return done(error)
+  const rows = [...data].reverse()
+  return { ok: true, messages: rows.map(fromMessageRow), dms: dmsFrom(rows) }
+}
+
+/** Post a message. `conv` is a conversation as chatRules describes it; the database fills in sender, time and id. */
+export async function dbSendMessage(conv, body) {
+  const row = conv.type === 'dm'
+    ? { kind: 'dm', dm_a: [...conv.user_ids].sort()[0], dm_b: [...conv.user_ids].sort()[1], body }
+    : { kind: conv.kind, project_id: conv.project_id, body }
+  const { data, error } = await supabase.from('messages').insert(row).select(MSG_COLS).single()
+  if (error) return { ok: false, error: error.code === '42501' ? 'You can’t post in this conversation.' : friendlyDbError(error) }
+  return { ok: true, message: fromMessageRow(data) }
+}
+
+/** Remember how far this person has read a conversation. Failure is silent: the marker is only a convenience. */
+export async function dbMarkRead(userId, conversationId, at) {
+  const { error } = await supabase.from('chat_reads').upsert({ user_id: userId, conversation_id: conversationId, last_read_at: at }, { onConflict: 'user_id,conversation_id' })
+  return done(error)
 }
