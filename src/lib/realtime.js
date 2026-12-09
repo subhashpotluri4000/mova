@@ -15,6 +15,8 @@ let pollTimer = null
 let retryTimer = null
 let active = false
 let extraCatchUp = null // set by auth.js: re-checks the signed-in person's own role
+let workspaceRefresh = null // set by auth.js: re-loads people, projects, members, sprints and time logs
+let wsTimer = null
 
 // Tasks or their history changed somewhere: fetch them again shortly (bursts of changes become one fetch).
 function scheduleWorkRefresh() {
@@ -22,11 +24,18 @@ function scheduleWorkRefresh() {
   workTimer = setTimeout(() => useTasksStore.getState().refreshWork(), 400)
 }
 
+// People, projects, members, sprints or time logs changed somewhere: reload them shortly (bursts become one reload).
+function scheduleWorkspaceRefresh() {
+  clearTimeout(wsTimer)
+  wsTimer = setTimeout(() => { if (workspaceRefresh) workspaceRefresh() }, 500)
+}
+
 function catchUp() {
   useChatStore.getState().refresh()
   useNotificationsStore.getState().refresh()
   useTasksStore.getState().refreshWork()
   if (extraCatchUp) extraCatchUp()
+  if (workspaceRefresh) workspaceRefresh()
 }
 const onVisible = () => { if (document.visibilityState === 'visible') catchUp() }
 
@@ -42,6 +51,11 @@ function subscribe() {
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, scheduleWorkRefresh)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, scheduleWorkRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleWorkspaceRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, scheduleWorkspaceRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'project_members' }, scheduleWorkspaceRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'sprints' }, scheduleWorkspaceRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'time_logs' }, scheduleWorkspaceRefresh)
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') catchUp()
       if (active && ['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
@@ -52,9 +66,10 @@ function subscribe() {
     })
 }
 
-export function startChatRealtime(onCatchUp) {
+export function startChatRealtime(onCatchUp, onWorkspace) {
   stopChatRealtime()
   extraCatchUp = onCatchUp ?? null
+  workspaceRefresh = onWorkspace ?? null
   active = true
   subscribe()
   pollTimer = setInterval(catchUp, 20000)
@@ -63,7 +78,7 @@ export function startChatRealtime(onCatchUp) {
 
 export function stopChatRealtime() {
   active = false
-  clearTimeout(workTimer); clearTimeout(retryTimer); clearInterval(pollTimer)
+  clearTimeout(workTimer); clearTimeout(wsTimer); clearTimeout(retryTimer); clearInterval(pollTimer)
   document.removeEventListener('visibilitychange', onVisible)
   if (channel) { supabase.removeChannel(channel); channel = null }
 }

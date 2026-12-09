@@ -64,6 +64,43 @@ async function checkMyAccount() {
   }
 }
 
+let refreshing = false
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Live update: re-read people, projects, members, sprints and time logs, so changes other people make show up without a refresh.
+ *  If MY role, company or project membership changed, the full reload (applySession) runs instead. */
+async function refreshWorkspace() {
+  const st = useSessionStore.getState()
+  if (st.mode !== 'real' || !st.userId || refreshing) return
+  refreshing = true
+  try {
+    const ws = await fetchWorkspace()
+    if (!ws.ok || useSessionStore.getState().userId !== st.userId) return
+    const pj = useProjectsStore.getState()
+    const me = ws.profiles.find((p) => p.id === st.userId)
+    const mineNow = new Set(ws.members.filter((m) => m.user_id === st.userId).map((m) => m.project_id))
+    const mineBefore = new Set(pj.members.filter((m) => m.user_id === st.userId).map((m) => m.project_id))
+    const meBefore = pj.users.find((u) => u.id === st.userId)
+    const myChange = me && meBefore && (me.role !== meBefore.role || (me.company || undefined) !== meBefore.company
+      || mineNow.size !== mineBefore.size || [...mineNow].some((id) => !mineBefore.has(id)))
+    if (myChange) {
+      const { data: auth } = await supabase.auth.getUser()
+      if (auth?.user) await applySession(auth.user)
+      return
+    }
+    const byId = (x, y) => (x.id < y.id ? -1 : 1)
+    const peopleChanged = !same([...ws.profiles.map(toUser)].sort(byId), [...pj.users.filter((u) => u.isReal)].sort(byId))
+    if (peopleChanged || !same(ws.projects, pj.projects) || !same(ws.members, pj.members)) {
+      const users = ws.profiles.map(addRealUser)
+      useProjectsStore.getState().loadReal({ users, projects: ws.projects, members: ws.members })
+    }
+    const tk = useTasksStore.getState()
+    if (tk.source === 'real' && (!same(ws.sprints, tk.sprints) || !same(ws.timeLogs, tk.timeLogs))) {
+      useTasksStore.setState({ sprints: ws.sprints, timeLogs: ws.timeLogs })
+    }
+  } finally { refreshing = false }
+}
+
 /** Load the signed-in person's profile (name + ROLE) from the database. */
 async function applySession(authUser) {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', authUser.id).single()
@@ -89,7 +126,7 @@ async function applySession(authUser) {
   useChatStore.getState().loadReal(ws.chat)
   useNotificationsStore.getState().loadReal(ws.notifications)
   useSessionStore.getState().setReal(data.id)
-  startChatRealtime(checkMyAccount)
+  startChatRealtime(checkMyAccount, refreshWorkspace)
 }
 
 /** Call once when the app starts. Restores a saved session and keeps the app in step with Supabase. */
