@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Bell, FileCheck2, MessageSquare, ListChecks, Video, PartyPopper, CheckCheck, BellOff } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Bell, FileCheck2, MessageSquare, ListChecks, Video, PartyPopper, CheckCheck, BellOff, Check } from 'lucide-react'
 import { useNotificationsStore } from '../../store/notificationsStore'
 import { useCurrentUser, useVisibleProjects } from '../../store/selectors'
 import { Dropdown } from '../ui/Dropdown'
@@ -15,6 +16,15 @@ export default function NotificationsMenu() {
   const markRead = useNotificationsStore((s) => s.markRead)
   const markAllRead = useNotificationsStore((s) => s.markAllRead)
   const [tab, setTab] = useState('all')
+  const navigate = useNavigate()
+
+  // Where a notification takes you when you click it
+  const destination = (n) => {
+    if (n.type === 'CHAT' && n.ref) return `/chat/${n.ref}`
+    const p = projects.find((x) => x.id === n.project_id)
+    if (!p) return null
+    return user.role === 'CLIENT' ? `/portal/${p.slug}` : `/projects/${p.slug}/board`
+  }
 
   // Only notifications for this role, in projects this user may access
   const mine = useMemo(() => {
@@ -34,7 +44,7 @@ export default function NotificationsMenu() {
         </button>
       )}
     >
-      {() => (
+      {(close) => (
         <div>
           <div className="d-flex align-items-center justify-content-between px-3 pt-3">
             <h3 className="mb-0 fs-6">Notifications</h3>
@@ -51,16 +61,27 @@ export default function NotificationsMenu() {
             ) : (
               shown.map((n) => {
                 const Icon = ICONS[n.type] ?? Bell
+                const to = destination(n)
+                const open = () => { markRead(n.id); if (to) { close(); navigate(to) } }
                 return (
-                  <button key={n.id} className="ap-dd__item rounded-0 align-items-start" style={{ padding: '0.85rem 1rem', borderTop: '1px solid var(--ap-border)' }} onClick={() => markRead(n.id)}>
+                  <div key={n.id} role="menuitem" tabIndex={0} className="ap-dd__item rounded-0 align-items-start" style={{ padding: '0.85rem 1rem', borderTop: '1px solid var(--ap-border)', cursor: 'pointer' }}
+                    onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open() }}>
                     <span className="ap-stat__icon flex-shrink-0" style={{ width: 32, height: 32 }}><Icon size={16} /></span>
                     <span className="flex-grow-1" style={{ minWidth: 0 }}>
                       <span className="d-block fw-600" style={{ color: 'var(--ap-text)' }}>{n.title}</span>
                       <span className="d-block text-muted-2" style={{ fontSize: '0.8rem', whiteSpace: 'normal' }}>{n.body}</span>
-                      <span className="d-block text-faint mt-1" style={{ fontSize: '0.72rem' }}>{timeAgo(n.at)}</span>
+                      <span className="d-flex align-items-center justify-content-between mt-1">
+                        <span className="text-faint" style={{ fontSize: '0.72rem' }}>{timeAgo(n.at)}</span>
+                        {!n.read && (
+                          <button type="button" className="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1 py-0" style={{ fontSize: '0.72rem' }}
+                            onClick={(e) => { e.stopPropagation(); markRead(n.id) }}>
+                            <Check size={12} /> Mark as read
+                          </button>
+                        )}
+                      </span>
                     </span>
                     {!n.read && <span className="ap-pill__dot mt-2 flex-shrink-0" style={{ width: 8, height: 8, background: 'var(--ap-primary)', borderRadius: '50%' }} />}
-                  </button>
+                  </div>
                 )
               })
             )}
