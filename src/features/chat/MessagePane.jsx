@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, PanelRight, Send, Lock, MessageSquareText } from 'lucide-react'
+import { ArrowLeft, X, PanelRight, Send, Lock, MessageSquareText } from 'lucide-react'
 import { format, isToday, isYesterday } from 'date-fns'
 import Avatar from '../../components/ui/Avatar'
 import { PresenceAvatar, ChannelIcon, MessageText, TEAM_USER } from './chatBits'
@@ -43,6 +43,7 @@ export default function MessagePane({ conv, other, otherPresence, items, typingN
           <div className="ap-chat__sub">{status}</div>
         </div>
         <button className={`ap-icon-btn ms-auto ${infoOpen ? 'is-on' : ''}`} onClick={onToggleInfo} aria-label={infoOpen ? 'Hide details' : 'Show details'} aria-pressed={infoOpen} title="Details"><PanelRight size={19} /></button>
+        <button className="ap-icon-btn ap-chat__close" onClick={onBack} aria-label="Close chat" title="Close chat"><X size={19} /></button>
       </header>
 
       <div className="ap-chat__scroll" ref={scroller} role="log" aria-live="polite">

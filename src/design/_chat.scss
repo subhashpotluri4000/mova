@@ -87,6 +87,7 @@
   .ap-chat:not(.has-conv) .ap-chat__pane, .ap-chat:not(.has-conv) .ap-chat__placeholder { display: none; }
   .ap-chat.has-conv .ap-chat__list { display: none; }
   .ap-chat__back { display: inline-grid; }
+  .ap-chat__close { display: none; }
   .ap-chat__bubble-wrap { max-width: 82%; }
   .ap-chat__info { width: 100%; }
   .ap-chat__composer { padding: 0.6rem; }
