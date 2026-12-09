@@ -54,7 +54,11 @@ async function checkMyAccount() {
   const { data } = await supabase.from('profiles').select('role, company').eq('id', st.userId).single()
   const me = useProjectsStore.getState().users.find((u) => u.id === st.userId)
   if (!data || !me) return
-  if (data.role !== me.role || (data.company || undefined) !== me.company) {
+  // Also notice being added to (or removed from) a project
+  const { data: mine } = await supabase.from('project_members').select('project_id').eq('user_id', st.userId)
+  const have = new Set(useProjectsStore.getState().members.filter((m) => m.user_id === st.userId).map((m) => m.project_id))
+  const membershipChanged = !!mine && (mine.length !== have.size || mine.some((m) => !have.has(m.project_id)))
+  if (membershipChanged || data.role !== me.role || (data.company || undefined) !== me.company) {
     const { data: auth } = await supabase.auth.getUser()
     if (auth?.user) await applySession(auth.user)
   }
@@ -126,8 +130,11 @@ export async function signInWithEmail(email, password) {
 export async function signUpWithEmail(name, email, password) {
   const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name } } })
   if (error) return { ok: false, error: friendly(error.message) }
-  // No session yet = the project requires the person to confirm their email first.
-  return { ok: true, needsConfirm: !data.session }
+  if (data.session) return { ok: true, needsConfirm: false }
+  // No session yet. During testing new accounts are confirmed automatically, so signing in straight away works.
+  // If it doesn't, the project still wants the email confirmed first.
+  const again = await supabase.auth.signInWithPassword({ email, password })
+  return { ok: true, needsConfirm: !again.data?.session }
 }
 
 export async function signOutAll() {

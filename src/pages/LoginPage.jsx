@@ -11,6 +11,7 @@ import { ROLE_LABELS } from '../lib/permissions'
 import Avatar from '../components/ui/Avatar'
 import { ToastHost } from '../components/ui/Feedback'
 
+const SHOW_DEMO = false // testing phase: friends only use real accounts, so the sample-data demo is hidden
 const ICONS = { ADMIN: ShieldCheck, DEV: Code2, CLIENT: Briefcase }
 
 export default function LoginPage() {
@@ -75,7 +76,7 @@ export default function LoginPage() {
           <div className="ap-login__feature"><MessagesSquare size={18} /> Internal and client-facing chat channels</div>
           <div className="ap-login__feature"><Video size={18} /> Browser-based video syncs and demos</div>
         </div>
-        <div style={{ fontSize: '0.8rem', color: '#a5b4fc' }}>Work in progress · projects and chat still use sample data</div>
+        <div style={{ fontSize: '0.8rem', color: '#a5b4fc' }}>Test version · please don’t use a real password or private information</div>
       </aside>
 
       <main className="ap-login__panel">
@@ -86,7 +87,7 @@ export default function LoginPage() {
           </div>
           <h2 className="mb-1" style={{ fontSize: '1.5rem' }}>{isSignUp ? 'Create your account' : 'Sign in to MOVA'}</h2>
           <p className="text-muted-2 mb-3">
-            {isSignUp ? 'New accounts start with the lowest access (Client). An admin can change it.' : 'Use your MOVA account.'}
+            {isSignUp ? 'You will see nothing until an admin gives you a role. After you sign up, message the person who invited you with your email.' : 'Use your MOVA account.'}
           </p>
 
           <div className="ap-segmented mb-3" role="group" aria-label="Sign in or create account">
@@ -124,6 +125,7 @@ export default function LoginPage() {
             {busy ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'} {!busy && <ArrowRight size={16} />}
           </button>
 
+          {SHOW_DEMO && <>
           <hr className="my-4" />
           <div className="fw-600 mb-1" style={{ color: 'var(--ap-text)' }}>Just looking around?</div>
           <p className="text-muted-2 mb-2" style={{ fontSize: '0.82rem' }}>Try the demo with sample data. No account needed.</p>
@@ -140,6 +142,7 @@ export default function LoginPage() {
               </button>
             )
           })}
+          </>}
         </form>
       </main>
       <ToastHost />

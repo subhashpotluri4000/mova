@@ -10,6 +10,8 @@ import { ROLES, can, ACTIONS } from '../lib/permissions'
 import { completion, sumHours, withinDays } from '../lib/metrics'
 import { greeting, hours } from '../lib/format'
 import ClientDashboard from '../features/portal/ClientDashboard'
+import { useSessionStore } from '../store/sessionStore'
+import { Hourglass as WaitIcon } from 'lucide-react'
 
 /**
  * Role-aware dashboard (Spec §4.1: "View Filtered Progress Dashboard").
@@ -20,9 +22,21 @@ export default function DashboardPage() {
   const { user, projects, tasks, timeLogs, activity, activeProject } = useScope()
   const sprints = useTasksStore((s) => s.sprints)
   const openMatrix = useUiStore((s) => s.openMatrix)
+  const realMode = useSessionStore((s) => s.mode === 'real')
   const role = user.role
   const isClient = role === ROLES.CLIENT
   const isAdmin = role === ROLES.ADMIN
+
+  // A new real account with no project yet: explain what happens next instead of showing an empty screen.
+  if (realMode && !isAdmin && projects.length === 0) {
+    return (
+      <div className="ap-card p-4 mx-auto" style={{ maxWidth: 560, marginTop: '4rem' }}>
+        <div className="d-flex align-items-center gap-2 mb-2"><WaitIcon size={20} /><h2 className="fs-5 mb-0">You’re in. Waiting for access.</h2></div>
+        <p className="text-muted-2 mb-2">Your account is ready, but an admin still has to give you a role and add you to a project. Until then there is nothing to see.</p>
+        <p className="text-muted-2 mb-0">Send your sign-up email (<strong>{user.email}</strong>) to the person who invited you. This page refreshes by itself within about 20 seconds once you have access.</p>
+      </div>
+    )
+  }
 
   // Clients get their own dedicated dashboard (Phase 3). Everything above is unconditional so hook order never changes.
   if (isClient) return <ClientDashboard />
