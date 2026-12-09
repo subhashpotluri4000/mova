@@ -39,34 +39,56 @@ function CompanyEditor({ user }) {
 const ROLE_WARNING = {
   ADMIN: 'Admins can see and change everything, including every client’s projects. Only make someone an admin if you trust them fully.',
   DEV: 'Developers see the projects they are added to, and the internal channel. They never see other clients’ data.',
-  CLIENT: 'Clients only see their own company’s projects and the client channel. They must not be on any project yet.',
+  CLIENT: 'Clients only see their own company’s projects and the client channel.',
 }
 
-/** Real mode: admins give people their role here (new sign-ups start as clients and wait for this). */
+/** A new sign-up starts as a client with no company: nobody has confirmed their role yet. */
+export const isUnconfirmed = (user) => user.role === 'CLIENT' && !user.company
+
+/**
+ * Real mode: admins give people their role here. New sign-ups show "Not confirmed" until an admin picks
+ * Admin, Developer or Client. Only Client asks for a company name (it decides which client projects they can join).
+ */
 function RoleEditor({ user, isSelf }) {
   const setUserRole = useProjectsStore((s) => s.setUserRole)
+  const setUserCompany = useProjectsStore((s) => s.setUserCompany)
   const push = useUiStore((s) => s.pushToast)
+  const unconfirmed = isUnconfirmed(user)
   const [pending, setPending] = useState(null)
+  const [company, setCompany] = useState('')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const cancel = () => { setPending(null); setCompany(''); setError('') }
   const confirm = async () => {
+    const needsCompany = pending === 'CLIENT' && (unconfirmed || user.role !== 'CLIENT')
+    if (needsCompany && !company.trim()) { setError('Enter the company name first.'); return }
     setBusy(true)
-    const r = await setUserRole(user.id, pending)
+    let r = user.role === pending ? { ok: true } : await setUserRole(user.id, pending)
+    if (r.ok && needsCompany) r = await setUserCompany(user.id, company)
     setBusy(false)
-    if (r.ok) { push({ title: 'Role changed', body: `${user.name} is now ${ROLE_LABELS[pending]}`, tone: 'success' }); setPending(null) }
-    else push({ title: 'Could not change role', body: r.error, tone: 'danger' })
+    if (r.ok) { push({ title: 'Role confirmed', body: `${user.name} is now ${ROLE_LABELS[pending]}${needsCompany ? ` at ${company.trim()}` : ''}`, tone: 'success' }); cancel() }
+    else setError(r.error)
   }
+
   return (
     <div className="mt-1">
-      <select className="form-select form-select-sm" style={{ maxWidth: 170 }} value={pending ?? user.role} disabled={isSelf || busy} title={isSelf ? 'You can’t change your own role' : undefined} aria-label={`Role for ${user.name}`} onChange={(e) => setPending(e.target.value === user.role ? null : e.target.value)}>
+      <select className="form-select form-select-sm" style={{ maxWidth: 190 }} value={pending ?? (unconfirmed ? '' : user.role)} disabled={isSelf || busy} title={isSelf ? 'You can’t change your own role' : undefined} aria-label={`Role for ${user.name}`}
+        onChange={(e) => { setError(''); setPending(!e.target.value || (e.target.value === user.role && !unconfirmed) ? null : e.target.value) }}>
+        {unconfirmed && <option value="">Choose a role…</option>}
         {Object.keys(ROLE_LABELS).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
       </select>
       {pending && (
         <div className="mt-2 p-2 rounded" style={{ background: 'var(--ap-surface-2, rgba(0,0,0,0.04))', maxWidth: 300, fontSize: '0.78rem', whiteSpace: 'normal' }}>
           <div className="fw-600">Make {user.name} {ROLE_LABELS[pending]}?</div>
           <div className="text-muted-2 mb-2">{ROLE_WARNING[pending]}</div>
+          {pending === 'CLIENT' && (unconfirmed || user.role !== 'CLIENT') && (
+            <input className="form-control form-control-sm mb-2" value={company} maxLength={80} onChange={(e) => { setCompany(e.target.value); setError('') }} placeholder="Enter company name" aria-label={`Company for ${user.name}`} autoFocus />
+          )}
+          {error && <div className="text-danger mb-2">{error}</div>}
           <div className="d-flex gap-1">
             <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={confirm}>Confirm</button>
-            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={busy} onClick={cancel}>Cancel</button>
           </div>
         </div>
       )}
@@ -114,8 +136,8 @@ export default function MembersDirectoryPage() {
                 {rows.map(({ user, projects: ps }) => (
                   <tr key={user.id}>
                     <td><div className="ap-person"><Avatar user={user} size={36} presence /><div className="ap-person__meta"><div className="fw-600" style={{ color: 'var(--ap-text)' }}>{user.name}</div><div className="text-muted-2" style={{ fontSize: '0.78rem' }}>{user.email}</div></div></div></td>
-                    <td><RoleBadge role={user.role} />{source === 'real' && user.role === 'CLIENT' && ps.length === 0 && <div className="text-warning mt-1" style={{ fontSize: '0.74rem' }}>Waiting for access</div>}{source === 'real' && <RoleEditor user={user} isSelf={user.id === me?.id} />}</td>
-                    <td className="text-muted-2">{user.company ?? 'MOVA'}<div style={{ fontSize: '0.76rem' }}>{user.title}</div>{source === 'real' && user.role === 'CLIENT' && <CompanyEditor user={user} />}</td>
+                    <td>{source === 'real' && isUnconfirmed(user) ? <span className="ap-chip ap-chip--muted">Role not confirmed</span> : <RoleBadge role={user.role} />}{source === 'real' && <RoleEditor user={user} isSelf={user.id === me?.id} />}</td>
+                    <td className="text-muted-2">{source === 'real' && isUnconfirmed(user) ? 'Not set yet' : (user.company ?? 'MOVA')}<div style={{ fontSize: '0.76rem' }}>{user.title}</div>{source === 'real' && user.role === 'CLIENT' && user.company && <CompanyEditor user={user} />}</td>
                     <td>
                       {ps.length === 0 ? <span className="text-faint">No projects</span> : (
                         <div className="d-flex flex-wrap gap-1">
