@@ -213,7 +213,7 @@ export const useTasksStore = create((set, get) => {
       // Only the columns the person can edit; the database owns key, project, dates and approved_at.
       const dbPatch = {
         title: saved.title, description: saved.description, client_description: saved.client_description, status: saved.status, priority: saved.priority, tag: saved.tag,
-        is_visible_to_client: saved.is_visible_to_client, assignee_id: saved.assignee_id, estimated_hours: saved.estimated_hours ?? null, due_date: saved.due_date,
+        is_visible_to_client: saved.is_visible_to_client, assignee_id: saved.assignee_id, sprint_id: saved.sprint_id, estimated_hours: saved.estimated_hours ?? null, due_date: saved.due_date,
       }
 
       // One history line per thing that changed
