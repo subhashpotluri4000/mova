@@ -18,7 +18,7 @@ function Person({ user, lead, viewer }) {
           <span className="fw-semibold text-truncate">{user.name}{user.id === viewer.id && <span className="text-muted-2 fw-normal"> (you)</span>}</span>
           <span className="flex-shrink-0 d-inline-block" role="img" aria-label={ROLE_LABELS[user.role]} title={ROLE_LABELS[user.role]} style={{ width: 9, height: 9, borderRadius: '50%', background: ROLE_DOT[user.role] ?? '#64748b', cursor: 'help' }} />
         </span>
-        <span className="d-block text-muted-2" style={{ fontSize: '0.74rem' }}>{PRESENCE_LABEL[presence] ?? user.title ?? ''}</span>
+        <span className="d-block text-muted-2" style={{ fontSize: '0.74rem' }}>{ROLE_LABELS[user.role]}{PRESENCE_LABEL[presence] ? ` · ${PRESENCE_LABEL[presence]}` : ''}</span>
       </span>
       {lead && <span className="flex-shrink-0" style={{ whiteSpace: 'nowrap' }}><Pill tone="primary">Project Lead</Pill></span>}
     </li>
