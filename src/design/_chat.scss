@@ -1,9 +1,11 @@
 // Chat (Module D): three panels on desktop, one at a time on phones.
 .ap-chat {
-  --chat-h: calc(100dvh - var(--ap-topbar-h) - 4.25rem);
-  display: grid; grid-template-columns: 320px minmax(0, 1fr); height: var(--chat-h); min-height: 440px;
+  --chat-h: calc(100dvh - var(--ap-topbar-h) - 4.9rem);
+  display: grid; grid-template-columns: 320px minmax(0, 1fr); height: var(--chat-h); min-height: 360px;
+  // Stay fully below the top bar even if the page scrolls, so the conversation header (with its buttons) is never hidden under it
+  position: sticky; top: calc(var(--ap-topbar-h) + 0.75rem);
   background: var(--ap-surface); border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg, 14px);
-  box-shadow: var(--ap-shadow-xs); overflow: hidden; position: relative;
+  box-shadow: var(--ap-shadow-xs); overflow: hidden;
   &.info-open { grid-template-columns: 320px minmax(0, 1fr) 300px; }
 
   // ── list ──
