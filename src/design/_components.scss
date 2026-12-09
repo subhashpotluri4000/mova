@@ -270,3 +270,5 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
 .ap-hide-mobile { @media (max-width: 767.98px) { display: none !important; } }
 .ap-hide-desktop { @media (min-width: 992px) { display: none !important; } }
 .ap-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+// Bootstrap has no min-width utility. Without this, long text inside a flex row refuses to shrink and spills out of its card.
+.min-w-0 { min-width: 0 !important; }
