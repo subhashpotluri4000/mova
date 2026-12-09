@@ -10,6 +10,16 @@
     <meta name="theme-color" content="#FAFAF9" />
     <meta name="description" content="MOVA — agency operations and client collaboration platform (frontend prototype)." />
     <meta name="application-name" content="MOVA" />
+    <script>
+      (function () {
+        try {
+          var c = localStorage.getItem('mova-theme');
+          var t = c === 'dark' || (c === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+          var r = document.documentElement;
+          r.setAttribute('data-bs-theme', t); r.setAttribute('data-theme', t); r.style.colorScheme = t;
+        } catch (e) {}
+      })();
+    </script>
     <title>MOVA · Agency Operations &amp; Client Collaboration</title>
   </head>
   <body>

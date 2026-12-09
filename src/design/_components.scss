@@ -186,7 +186,7 @@
 .ap-toasts { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1100; display: flex; flex-direction: column; gap: 0.6rem; width: min(380px, calc(100vw - 2rem)); pointer-events: none; }
 .ap-toast {
   pointer-events: auto; display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.8rem 0.9rem;
-  background: var(--ap-text); color: #e2e8f0; border-radius: var(--ap-r-lg); box-shadow: var(--ap-shadow-lg);
+  background: var(--ap-inverse); color: #e2e8f0; border-radius: var(--ap-r-lg); box-shadow: var(--ap-shadow-lg);
   animation: ap-toast-in var(--ap-dur-slow) var(--ap-ease) both;
   &__icon { flex-shrink: 0; margin-top: 1px; &--success { color: #4ade80; } &--info { color: #7dd3fc; } &--warning { color: #fbbf24; } &--danger { color: #f87171; } }
   &__title { color: #fff; font-weight: 600; }
@@ -204,7 +204,7 @@
 .ap-tip { position: relative; }
 .is-collapsed .ap-tip::after {
   content: attr(data-tip); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%) translateX(-4px);
-  background: var(--ap-text); color: #fff; font-size: 0.78rem; font-weight: 500; padding: 0.3rem 0.6rem; border-radius: 7px; white-space: nowrap;
+  background: var(--ap-inverse); color: #fff; font-size: 0.78rem; font-weight: 500; padding: 0.3rem 0.6rem; border-radius: 7px; white-space: nowrap;
   opacity: 0; pointer-events: none; transition: opacity var(--ap-dur-fast) var(--ap-ease), transform var(--ap-dur-fast) var(--ap-ease); z-index: 1070;
 }
 .is-collapsed .ap-tip:hover::after { opacity: 1; transform: translateY(-50%); }

@@ -57,4 +57,83 @@
   --ap-r-md: 10px;
   --ap-r-lg: 14px;
   --ap-r-xl: 18px;
+
+  // Parts that change meaning in dark mode
+  --ap-topbar-bg: rgba(250, 250, 249, 0.82);
+  --ap-bottomnav-bg: rgba(255, 255, 255, 0.92);
+  --ap-inverse: #0f172a; // tooltips and toasts: dark in light mode, a raised gray in dark mode
+  --ap-ok-bg: #f0fdf4; --ap-ok-bd: #bbf7d0;
+  --ap-note-bg: #fffbeb; --ap-note-fg: #92400e;
+}
+
+// ── Dark theme ───────────────────────────────────────────────
+// Set by lib/theme.js on <html data-theme="dark" data-bs-theme="dark">. Only the colors change; layout is the same.
+:root[data-theme='dark'] {
+  --ap-primary: #6366f1;
+  --ap-primary-600: #818cf8;
+  --ap-primary-700: #a5b4fc;
+  --ap-primary-100: rgba(99, 102, 241, 0.28);
+  --ap-primary-50: rgba(99, 102, 241, 0.16);
+
+  --ap-bg: #0e1116;
+  --ap-surface: #161a22;
+  --ap-surface-2: #1d222c;
+  --ap-surface-3: #262c38;
+  --ap-border: #2a303c;
+  --ap-border-strong: #3b4252;
+
+  --ap-text: #f1f5f9;
+  --ap-text-2: #cbd5e1;
+  --ap-text-3: #94a3b8;
+  --ap-text-4: #7b8798;
+
+  --ap-success-soft: rgba(34, 197, 94, 0.18);
+  --ap-warning-soft: rgba(245, 158, 11, 0.18);
+  --ap-danger-soft: rgba(239, 68, 68, 0.2);
+  --ap-info-soft: rgba(14, 165, 233, 0.18);
+  --ap-violet-soft: rgba(139, 92, 246, 0.2);
+
+  --ap-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ap-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ap-shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --ap-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.35);
+  --ap-ring: 0 0 0 3px rgba(129, 140, 248, 0.35);
+
+  --ap-topbar-bg: rgba(14, 17, 22, 0.82);
+  --ap-bottomnav-bg: rgba(22, 26, 34, 0.92);
+  --ap-inverse: #2b3342;
+  --ap-ok-bg: rgba(34, 197, 94, 0.12); --ap-ok-bd: rgba(34, 197, 94, 0.35);
+  --ap-note-bg: rgba(245, 158, 11, 0.12); --ap-note-fg: #fbbf24;
+
+  // Bootstrap's own variables follow our tokens
+  --bs-body-bg: var(--ap-bg);
+  --bs-body-color: var(--ap-text-2);
+  --bs-heading-color: var(--ap-text);
+  --bs-border-color: var(--ap-border);
+  --bs-emphasis-color: var(--ap-text);
+  --bs-secondary-color: var(--ap-text-3);
+  --bs-secondary-bg: var(--ap-surface-2);
+  --bs-tertiary-bg: var(--ap-surface-2);
+  --bs-link-color: #a5b4fc;
+  --bs-link-hover-color: #c7d2fe;
+
+  .form-control, .form-select, .input-group-text {
+    background-color: var(--ap-surface-2); border-color: var(--ap-border-strong); color: var(--ap-text);
+    &::placeholder { color: var(--ap-text-4); }
+    &:focus { background-color: var(--ap-surface-2); color: var(--ap-text); border-color: var(--ap-primary-600); }
+    &:disabled { background-color: var(--ap-surface); opacity: 0.7; }
+  }
+  .btn-outline-secondary { --bs-btn-color: var(--ap-text-2); --bs-btn-border-color: var(--ap-border-strong); --bs-btn-hover-bg: var(--ap-surface-3); --bs-btn-hover-color: var(--ap-text); --bs-btn-hover-border-color: var(--ap-border-strong); }
+  .modal-content, .dropdown-menu { background-color: var(--ap-surface); color: var(--ap-text-2); border-color: var(--ap-border); }
+  .btn-primary { --bs-btn-bg: #6366f1; --bs-btn-border-color: #6366f1; --bs-btn-hover-bg: #4f46e5; --bs-btn-hover-border-color: #4f46e5; --bs-btn-active-bg: #4338ca; --bs-btn-active-border-color: #4338ca; --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; }
+  .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+  .table { --bs-table-color: var(--ap-text-2); --bs-table-bg: transparent; --bs-table-border-color: var(--ap-border); }
+  hr { border-color: var(--ap-border); opacity: 1; }
+  .ap-pill {
+    &--success { --pill-fg: #4ade80; --pill-bg: rgba(34, 197, 94, 0.12); --pill-bd: rgba(34, 197, 94, 0.32); }
+    &--warning { --pill-fg: #fbbf24; --pill-bg: rgba(245, 158, 11, 0.12); --pill-bd: rgba(245, 158, 11, 0.32); }
+    &--danger { --pill-fg: #f87171; --pill-bg: rgba(239, 68, 68, 0.14); --pill-bd: rgba(239, 68, 68, 0.34); }
+    &--info { --pill-fg: #38bdf8; --pill-bg: rgba(14, 165, 233, 0.12); --pill-bd: rgba(14, 165, 233, 0.32); }
+    &--violet { --pill-fg: #c4b5fd; --pill-bg: rgba(139, 92, 246, 0.14); --pill-bd: rgba(139, 92, 246, 0.34); }
+  }
 }

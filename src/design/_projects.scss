@@ -18,7 +18,7 @@
 
 .ap-banner {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.8rem 1rem; margin-bottom: 1rem;
-  border-radius: var(--ap-r-lg); border: 1px solid var(--ap-warning-soft); background: #fffbeb; color: #92400e;
+  border-radius: var(--ap-r-lg); border: 1px solid var(--ap-warning-soft); background: var(--ap-note-bg); color: var(--ap-note-fg);
   svg { flex-shrink: 0; } &__text { flex: 1; min-width: 200px; }
 }
 

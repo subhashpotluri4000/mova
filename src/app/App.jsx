@@ -16,6 +16,7 @@ import ChatPage from '../features/chat/ChatPage'
 import MeetingsPage from '../features/meetings/MeetingsPage'
 import MeetingLobby from '../features/meetings/MeetingLobby'
 import MeetingRoom from '../features/meetings/MeetingRoom'
+import SettingsPage from '../pages/SettingsPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import NotFoundPage from '../pages/NotFoundPage'
 
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/reports/time" element={<RequireAccess action={ACTIONS.VIEW_BILLABLE_REPORTS}><TimeReportsPage /></RequireAccess>} />
           <Route path="/members" element={<RequireAccess action={ACTIONS.PROVISION_PROJECTS}><MembersDirectoryPage /></RequireAccess>} />
 
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/403" element={<ForbiddenPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

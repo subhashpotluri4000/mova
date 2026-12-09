@@ -119,6 +119,8 @@ const FRIENDLY = [
   ['User already registered', 'An account with this email already exists. Try signing in.'],
   ['rate limit', 'Too many attempts. Please wait a few minutes and try again.'],
   ['Password should be', 'Choose a stronger password (at least 8 characters).'],
+  ['different from the old password', 'Your new password must be different from the current one.'],
+  ['same_password', 'Your new password must be different from the current one.'],
 ]
 const friendly = (message = '') => FRIENDLY.find(([k]) => message.toLowerCase().includes(k.toLowerCase()))?.[1] ?? message
 
@@ -144,4 +146,16 @@ export async function signOutAll() {
     await supabase.auth.signOut()
     removeRealUsers()
   }
+}
+
+/** Change the signed-in person's password. Their current password is checked first, so a borrowed open screen can't change it. */
+export async function changePassword(currentPassword, newPassword) {
+  const { data } = await supabase.auth.getUser()
+  const email = data?.user?.email
+  if (!email) return { ok: false, error: 'Please sign in again.' }
+  const check = await supabase.auth.signInWithPassword({ email, password: currentPassword })
+  if (check.error) return { ok: false, error: 'Your current password is not right.', field: 'current' }
+  const { error } = await supabase.auth.updateUser({ password: newPassword })
+  if (error) return { ok: false, error: friendly(error.message) }
+  return { ok: true }
 }

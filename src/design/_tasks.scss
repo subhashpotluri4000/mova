@@ -31,7 +31,7 @@
   &__unassigned { width: 24px; height: 24px; border-radius: 50%; border: 1.5px dashed var(--ap-border-strong); display: inline-block; flex-shrink: 0; }
 }
 .ap-vis { display: inline-flex; color: var(--ap-text-4); &--on { color: var(--ap-success); } }
-.ap-vis-switch { border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); padding: 0.75rem 0.9rem; background: var(--ap-surface-2); &.is-on { background: #f0fdf4; border-color: #bbf7d0; } .form-check { margin-bottom: 0.15rem; } }
+.ap-vis-switch { border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); padding: 0.75rem 0.9rem; background: var(--ap-surface-2); &.is-on { background: var(--ap-ok-bg); border-color: var(--ap-ok-bd); } .form-check { margin-bottom: 0.15rem; } }
 
 // Backlog / My Tasks rows
 .ap-bl-row {
