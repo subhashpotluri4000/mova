@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import { X, FolderKanban, Lock, Megaphone } from 'lucide-react'
 import { PresenceAvatar } from './chatBits'
 import { RoleBadge, Pill, ProjectStatusBadge } from '../../components/ui/Badges'
-import { ROLES } from '../../lib/permissions'
+import { ROLES, ROLE_LABELS } from '../../lib/permissions'
 import { useChatStore } from '../../store/chatStore'
 
+const ROLE_DOT = { ADMIN: '#7c3aed', DEV: '#2563eb', CLIENT: '#d97706' }
 const PRESENCE_LABEL = { online: 'Online', away: 'Away', offline: 'Offline' }
 
 function Person({ user, lead, viewer }) {
@@ -12,11 +13,14 @@ function Person({ user, lead, viewer }) {
   return (
     <li className="ap-chat__person">
       <PresenceAvatar user={user} size={32} />
-      <span className="min-w-0">
-        <span className="d-block fw-semibold text-truncate">{user.name}{user.id === viewer.id && <span className="text-muted-2 fw-normal"> (you)</span>}</span>
+      <span className="min-w-0 flex-grow-1">
+        <span className="d-flex align-items-center gap-2 min-w-0">
+          <span className="fw-semibold text-truncate">{user.name}{user.id === viewer.id && <span className="text-muted-2 fw-normal"> (you)</span>}</span>
+          <span className="flex-shrink-0 d-inline-block" role="img" aria-label={ROLE_LABELS[user.role]} title={ROLE_LABELS[user.role]} style={{ width: 9, height: 9, borderRadius: '50%', background: ROLE_DOT[user.role] ?? '#64748b', cursor: 'help' }} />
+        </span>
         <span className="d-block text-muted-2" style={{ fontSize: '0.74rem' }}>{PRESENCE_LABEL[presence] ?? user.title ?? ''}</span>
       </span>
-      <span className="ms-auto flex-shrink-0">{lead ? <Pill tone="primary">Project Lead</Pill> : <RoleBadge role={user.role} />}</span>
+      {lead && <span className="flex-shrink-0" style={{ whiteSpace: 'nowrap' }}><Pill tone="primary">Project Lead</Pill></span>}
     </li>
   )
 }
