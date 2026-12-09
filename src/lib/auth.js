@@ -47,6 +47,19 @@ function removeRealUsers() {
 
 const toast = (t) => useUiStore.getState().pushToast(t)
 
+/** If an admin changed MY role or company, pick it up without needing a sign-out. */
+async function checkMyAccount() {
+  const st = useSessionStore.getState()
+  if (st.mode !== 'real' || !st.userId) return
+  const { data } = await supabase.from('profiles').select('role, company').eq('id', st.userId).single()
+  const me = useProjectsStore.getState().users.find((u) => u.id === st.userId)
+  if (!data || !me) return
+  if (data.role !== me.role || (data.company || undefined) !== me.company) {
+    const { data: auth } = await supabase.auth.getUser()
+    if (auth?.user) await applySession(auth.user)
+  }
+}
+
 /** Load the signed-in person's profile (name + ROLE) from the database. */
 async function applySession(authUser) {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', authUser.id).single()
@@ -72,7 +85,7 @@ async function applySession(authUser) {
   useChatStore.getState().loadReal(ws.chat)
   useNotificationsStore.getState().loadReal(ws.notifications)
   useSessionStore.getState().setReal(data.id)
-  startChatRealtime()
+  startChatRealtime(checkMyAccount)
 }
 
 /** Call once when the app starts. Restores a saved session and keeps the app in step with Supabase. */

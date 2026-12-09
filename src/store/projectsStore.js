@@ -8,10 +8,10 @@
 import { create } from 'zustand'
 import { USERS } from '../mock/users'
 import { PROJECTS, PROJECT_MEMBERS } from '../mock/projects'
-import { can, ACTIONS, ROLES } from '../lib/permissions'
+import { can, ACTIONS, ROLES, ROLE_LABELS } from '../lib/permissions'
 import { loadSavedProjects, saveProjects } from '../lib/demoStorage'
 import { isEligibleMember, uniqueSlug, makeKey, nextColor, validateProject, norm } from '../lib/projectRules'
-import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead, dbSetUserCompany } from '../lib/realData'
+import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead, dbSetUserCompany, dbSetUserRole } from '../lib/realData'
 import { useSessionStore } from './sessionStore'
 import { useTasksStore } from './tasksStore'
 import { useUiStore } from './uiStore'
@@ -51,6 +51,22 @@ export const useProjectsStore = create((set, get) => ({
     if (!res.ok) return res
     const value = (company ?? '').trim() || undefined
     set((st) => ({ users: st.users.map((u) => (u.id === userId ? { ...u, company: value } : u)) }))
+    return { ok: true }
+  },
+  /** Admin (real mode): change a person's role. The database re-checks everything (admin only, never your own, never a client who is on projects). */
+  setUserRole: async (userId, role) => {
+    const s = get()
+    if (s.source !== 'real') return { ok: false, error: 'Roles can only be changed for real accounts.' }
+    if (me(s)?.role !== ROLES.ADMIN) return { ok: false, error: 'Only admins can change roles.' }
+    const res = await dbSetUserRole(userId, role)
+    if (!res.ok) return res
+    const old = s.users.find((u) => u.id === userId)
+    if (old) {
+      const updated = { ...old, role, title: old.title === ROLE_LABELS[old.role] ? ROLE_LABELS[role] : old.title }
+      const i = USERS.findIndex((x) => x.id === userId) // the shared list other screens read from
+      if (i >= 0) USERS[i] = updated
+      set((st) => ({ users: st.users.map((u) => (u.id === userId ? updated : u)) }))
+    }
     return { ok: true }
   },
   /** Called on sign-out: back to the demo people and the browser's saved sample projects. */

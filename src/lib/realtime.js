@@ -14,6 +14,7 @@ let workTimer = null
 let pollTimer = null
 let retryTimer = null
 let active = false
+let extraCatchUp = null // set by auth.js: re-checks the signed-in person's own role
 
 // Tasks or their history changed somewhere: fetch them again shortly (bursts of changes become one fetch).
 function scheduleWorkRefresh() {
@@ -25,6 +26,7 @@ function catchUp() {
   useChatStore.getState().refresh()
   useNotificationsStore.getState().refresh()
   useTasksStore.getState().refreshWork()
+  if (extraCatchUp) extraCatchUp()
 }
 const onVisible = () => { if (document.visibilityState === 'visible') catchUp() }
 
@@ -50,8 +52,9 @@ function subscribe() {
     })
 }
 
-export function startChatRealtime() {
+export function startChatRealtime(onCatchUp) {
   stopChatRealtime()
+  extraCatchUp = onCatchUp ?? null
   active = true
   subscribe()
   pollTimer = setInterval(catchUp, 20000)

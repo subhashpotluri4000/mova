@@ -140,6 +140,11 @@ export async function dbSetProjectLead(projectId, userId) {
 }
 
 /** Admin only: set which company a person belongs to (clients are matched to projects by company). */
+export async function dbSetUserRole(userId, role) {
+  const { error } = await supabase.rpc('set_user_role', { target: userId, new_role: role })
+  return done(error)
+}
+
 export async function dbSetUserCompany(userId, company) {
   const { error } = await supabase.rpc('set_user_company', { target: userId, new_company: company })
   return done(error)
