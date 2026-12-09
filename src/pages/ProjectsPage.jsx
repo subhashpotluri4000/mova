@@ -39,7 +39,7 @@ export default function ProjectsPage() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        Object.entries(patch).forEach(([k, v]) => (v === '' || v === 'ALL' || (k === 'status' && v === 'ACTIVE') || (k === 'sort' && v === 'recent') ? next.delete(k) : next.set(k, v)))
+        Object.entries(patch).forEach(([k, v]) => (v === '' || (k === 'type' && v === 'ALL') || (k === 'status' && v === 'ACTIVE') || (k === 'sort' && v === 'recent') ? next.delete(k) : next.set(k, v)))
         return next
       },
       { replace: true },
