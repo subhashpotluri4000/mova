@@ -14,8 +14,8 @@ export default function NewMessageModal({ open, onClose, peers, me, leadIds, onP
     <Modal open={open} onClose={onClose} title="New message" subtitle={me.role === ROLES.CLIENT ? 'You can message your Project Lead.' : 'Message a teammate you share a project with, or a client you lead.'}>
       {peers.length > 5 && (
         <div className="ap-search mb-3">
-          <Search size={16} />
-          <input className="ap-search__input" placeholder="Search people" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+          <Search size={16} className="ap-search__icon" />
+          <input className="form-control ap-search__input" placeholder="Search people" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         </div>
       )}
       {shown.length === 0 ? (

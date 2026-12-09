@@ -81,7 +81,7 @@ export default function MeetingsPage() {
         <div className="ap-segmented" role="group" aria-label="Filter meetings">
           {TABS.map(([k, l]) => <button key={k} className={`ap-segmented__btn ${tab === k ? 'is-active' : ''}`} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
         </div>
-        <div className="ap-search ap-meet__search"><Search size={16} /><input className="ap-search__input" placeholder="Search meetings" aria-label="Search meetings" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="ap-search ap-meet__search"><Search size={16} className="ap-search__icon" /><input className="form-control ap-search__input" placeholder="Search meetings" aria-label="Search meetings" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
 
       {list.length === 0 ? (

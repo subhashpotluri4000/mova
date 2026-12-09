@@ -7,8 +7,6 @@ import { useUiStore } from '../../store/uiStore'
 import { useCurrentUser, useVisibleProjects } from '../../store/selectors'
 import { useSessionStore } from '../../store/sessionStore'
 import { useChatStore } from '../../store/chatStore'
-import Avatar from '../ui/Avatar'
-import { RoleBadge } from '../ui/Badges'
 
 const Badge = ({ n }) => (n > 0 ? <span className="ap-nav-badge" aria-label={`${n} unread`}>{n > 99 ? '99+' : n}</span> : null)
 function useChatUnread() {
@@ -65,14 +63,7 @@ export default function Sidebar() {
       </nav>
 
       <div className="ap-sidebar__footer">
-        <div className="ap-sidebar__user">
-          <Avatar user={user} size={34} presence />
-          <div className="ap-sidebar__user-meta min-w-0">
-            <div className="fw-600 ap-truncate" style={{ color: 'var(--ap-text)' }}>{user.name}</div>
-            <RoleBadge role={user.role} />
-          </div>
-        </div>
-        <button className="btn btn-ghost btn-sm w-100 mt-2 d-none d-lg-flex align-items-center justify-content-center gap-2 ap-tip" data-tip="Expand" onClick={toggle}>
+        <button className="btn btn-ghost btn-sm w-100 d-none d-lg-flex align-items-center justify-content-center gap-2 ap-tip" data-tip="Expand" onClick={toggle}>
           {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           <span className="ap-sidebar__collapse-label">Collapse</span>
         </button>

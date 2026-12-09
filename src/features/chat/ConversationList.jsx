@@ -39,8 +39,8 @@ export default function ConversationList({ rows, activeId, onNew, canNew }) {
         {canNew && <button className="ap-icon-btn" onClick={onNew} aria-label="New message" title="New message"><SquarePen size={18} /></button>}
       </div>
       <div className="ap-search ap-chat__search">
-        <Search size={16} />
-        <input className="ap-search__input" placeholder="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search conversations" />
+        <Search size={16} className="ap-search__icon" />
+        <input className="form-control ap-search__input" placeholder="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search conversations" />
       </div>
       <div className="ap-chat__list-scroll">
         {shown.length === 0 && (
