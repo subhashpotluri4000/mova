@@ -145,6 +145,12 @@ export async function dbSetUserRole(userId, role) {
   return done(error)
 }
 
+/** Admin only: take a person off every project and reset them to "new sign-up" (they can log in, but see nothing until re-approved). */
+export async function dbRevokeUserAccess(userId) {
+  const { error } = await supabase.rpc('revoke_user_access', { target: userId })
+  return done(error)
+}
+
 export async function dbSetUserCompany(userId, company) {
   const { error } = await supabase.rpc('set_user_company', { target: userId, new_company: company })
   return done(error)

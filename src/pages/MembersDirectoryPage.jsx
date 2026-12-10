@@ -96,6 +96,34 @@ function RoleEditor({ user, isSelf }) {
   )
 }
 
+/** Real mode: take a person's access away completely. They can still log in later and wait for approval again. */
+function RemoveAccess({ user }) {
+  const revokeUserAccess = useProjectsStore((s) => s.revokeUserAccess)
+  const push = useUiStore((s) => s.pushToast)
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const go = async () => {
+    setBusy(true)
+    const r = await revokeUserAccess(user.id)
+    setBusy(false)
+    if (r.ok) { setAsking(false); push({ title: 'Access removed', body: `${user.name} is off all projects. If they log in, they will wait for approval again.`, tone: 'success' }) }
+    else setError(r.error)
+  }
+  if (!asking) return <div><button type="button" className="btn btn-sm btn-link text-danger p-0 mt-1" onClick={() => { setError(''); setAsking(true) }}>Remove access</button></div>
+  return (
+    <div className="mt-2 p-2 rounded" style={{ background: 'var(--ap-surface-2, rgba(0,0,0,0.04))', maxWidth: 300, fontSize: '0.78rem', whiteSpace: 'normal' }}>
+      <div className="fw-600">Remove {user.name}’s access?</div>
+      <div className="text-muted-2 mb-2">They will be taken off every project and lose their role. Their account stays, so they can log in later, and you can give them a role and projects again. Their past messages and tasks are kept.</div>
+      {error && <div className="text-danger mb-2">{error}</div>}
+      <div className="d-flex gap-1">
+        <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={go}>Remove access</button>
+        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
 /** Admin-only directory of everyone in the workspace and the projects they belong to. */
 export default function MembersDirectoryPage() {
   const me = useCurrentUser()
@@ -136,7 +164,7 @@ export default function MembersDirectoryPage() {
                 {rows.map(({ user, projects: ps }) => (
                   <tr key={user.id}>
                     <td><div className="ap-person"><Avatar user={user} size={36} presence /><div className="ap-person__meta"><div className="fw-600" style={{ color: 'var(--ap-text)' }}>{user.name}</div><div className="text-muted-2" style={{ fontSize: '0.78rem' }}>{user.email}</div></div></div></td>
-                    <td>{source === 'real' && isUnconfirmed(user) ? <span className="ap-chip ap-chip--muted">Role not confirmed</span> : <RoleBadge role={user.role} />}{source === 'real' && <RoleEditor user={user} isSelf={user.id === me?.id} />}</td>
+                    <td>{source === 'real' && isUnconfirmed(user) ? <span className="ap-chip ap-chip--muted">Role not confirmed</span> : <RoleBadge role={user.role} />}{source === 'real' && <RoleEditor user={user} isSelf={user.id === me?.id} />}{source === 'real' && user.id !== me?.id && !(isUnconfirmed(user) && ps.length === 0) && <RemoveAccess user={user} />}</td>
                     <td className="text-muted-2">{source === 'real' && isUnconfirmed(user) ? 'Not set yet' : (user.company ?? 'MOVA')}<div style={{ fontSize: '0.76rem' }}>{user.title}</div>{source === 'real' && user.role === 'CLIENT' && user.company && <CompanyEditor user={user} />}</td>
                     <td>
                       {ps.length === 0 ? <span className="text-faint">No projects</span> : (

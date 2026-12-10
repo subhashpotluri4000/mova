@@ -11,7 +11,7 @@ import { PROJECTS, PROJECT_MEMBERS } from '../mock/projects'
 import { can, ACTIONS, ROLES, ROLE_LABELS } from '../lib/permissions'
 import { loadSavedProjects, saveProjects } from '../lib/demoStorage'
 import { isEligibleMember, uniqueSlug, makeKey, nextColor, validateProject, norm } from '../lib/projectRules'
-import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead, dbSetUserCompany, dbSetUserRole } from '../lib/realData'
+import { dbCreateProject, dbUpdateProject, dbAddMember, dbRemoveMember, dbSetProjectLead, dbSetUserCompany, dbSetUserRole, dbRevokeUserAccess } from '../lib/realData'
 import { useSessionStore } from './sessionStore'
 import { useTasksStore } from './tasksStore'
 import { useUiStore } from './uiStore'
@@ -66,6 +66,22 @@ export const useProjectsStore = create((set, get) => ({
       const i = USERS.findIndex((x) => x.id === userId) // the shared list other screens read from
       if (i >= 0) USERS[i] = updated
       set((st) => ({ users: st.users.map((u) => (u.id === userId ? updated : u)) }))
+    }
+    return { ok: true }
+  },
+  /** Admin (real mode): remove a person's access completely. They stay able to log in, but are back to "waiting for access". */
+  revokeUserAccess: async (userId) => {
+    const s = get()
+    if (s.source !== 'real') return { ok: false, error: 'Access can only be removed for real accounts.' }
+    if (me(s)?.role !== ROLES.ADMIN) return { ok: false, error: 'Only admins can remove access.' }
+    const res = await dbRevokeUserAccess(userId)
+    if (!res.ok) return res
+    const old = s.users.find((u) => u.id === userId)
+    if (old) {
+      const updated = { ...old, role: ROLES.CLIENT, company: undefined, title: old.title === ROLE_LABELS[old.role] ? ROLE_LABELS[ROLES.CLIENT] : old.title }
+      const i = USERS.findIndex((x) => x.id === userId)
+      if (i >= 0) USERS[i] = updated
+      set((st) => ({ users: st.users.map((u) => (u.id === userId ? updated : u)), members: st.members.filter((m) => m.user_id !== userId) }))
     }
     return { ok: true }
   },
