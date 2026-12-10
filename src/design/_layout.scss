@@ -87,6 +87,7 @@
 
 // Main column ---------------------------------------------------
 .ap-main {
+  position: relative; isolation: isolate;
   flex: 1; min-width: 0;
   margin-left: var(--ap-sidebar-w);
   display: flex; flex-direction: column; min-height: 100vh;
@@ -201,3 +202,17 @@
 .ap-logo--dark { display: none !important; }
 [data-theme='dark'] .ap-logo--light { display: none !important; }
 [data-theme='dark'] .ap-logo--dark { display: block !important; }
+
+// Ambient brand glow at the top of every page (Midnight style). Static, no animation, so it costs nothing.
+.ap-main::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; left: 0; right: 0; height: 460px;
+  background:
+    radial-gradient(45% 75% at 18% 0%, rgba(47, 170, 103, 0.13), transparent 70%),
+    radial-gradient(40% 70% at 82% 0%, rgba(81, 170, 204, 0.13), transparent 70%);
+}
+[data-theme='dark'] .ap-main::before {
+  background:
+    radial-gradient(45% 75% at 18% 0%, rgba(47, 170, 103, 0.22), transparent 70%),
+    radial-gradient(40% 70% at 82% 0%, rgba(81, 170, 204, 0.24), transparent 70%);
+}

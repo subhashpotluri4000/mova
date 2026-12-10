@@ -84,7 +84,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        title={`${greeting()}, ${user.name.split(' ')[0]}`}
+        title={<>{greeting()}, <span className="ap-grad-text">{user.name.split(' ')[0]}</span></>}
         subtitle={subtitle}
         actions={
           <>

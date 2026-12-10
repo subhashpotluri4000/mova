@@ -13,9 +13,12 @@
   &__body { padding: 1rem 1.25rem 1.25rem; }
   &--interactive {
     transition: box-shadow var(--ap-dur) var(--ap-ease), transform var(--ap-dur) var(--ap-ease), border-color var(--ap-dur) var(--ap-ease);
-    &:hover { box-shadow: var(--ap-shadow-md); border-color: var(--ap-border-strong); transform: translateY(-1px); }
+    &:hover { box-shadow: var(--ap-shadow-md); border-color: color-mix(in srgb, var(--ap-primary) 35%, var(--ap-border)); transform: translateY(-2px); }
   }
 }
+
+// Gradient text (brand green to blue), e.g. the name in the dashboard greeting
+.ap-grad-text { background: var(--ap-grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 // ── Page header ─────────────────────────────────────────────
 .ap-page-header {
@@ -29,7 +32,11 @@
 // ── Stat cards ──────────────────────────────────────────────
 .ap-stat {
   padding: 1.1rem 1.25rem;
-  height: 100%;
+  height: 100%; position: relative; overflow: hidden;
+  transition: transform var(--ap-dur) var(--ap-ease), box-shadow var(--ap-dur) var(--ap-ease), border-color var(--ap-dur) var(--ap-ease);
+  // thin brand line along the top that lights up on hover
+  &::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--ap-grad); opacity: 0; transition: opacity var(--ap-dur) var(--ap-ease); }
+  &:hover { transform: translateY(-2px); box-shadow: var(--ap-shadow-md); border-color: color-mix(in srgb, var(--ap-primary) 30%, var(--ap-border)); &::before { opacity: 1; } }
   &__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem; }
   &__label { font-size: 0.8rem; font-weight: 500; color: var(--ap-text-3); }
   &__icon {
@@ -139,7 +146,7 @@
 // ── Progress ────────────────────────────────────────────────
 .ap-progress {
   height: 6px; border-radius: 999px; background: var(--ap-surface-3); overflow: hidden;
-  &__bar { height: 100%; border-radius: inherit; background: var(--ap-primary); transition: width var(--ap-dur-slow) var(--ap-ease); &--success { background: var(--ap-success); } &--warning { background: var(--ap-warning); } }
+  &__bar { height: 100%; border-radius: inherit; background: var(--ap-grad); transition: width var(--ap-dur-slow) var(--ap-ease); &--success { background: var(--ap-success); } &--warning { background: var(--ap-warning); } }
 }
 
 // Pipeline (stacked) bar
