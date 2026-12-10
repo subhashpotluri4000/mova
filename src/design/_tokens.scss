@@ -68,7 +68,7 @@
 
 // ── Dark theme ───────────────────────────────────────────────
 // Set by lib/theme.js on <html data-theme="dark" data-bs-theme="dark">. Only the colors change; layout is the same.
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   --ap-primary: #6366f1;
   --ap-primary-600: #818cf8;
   --ap-primary-700: #a5b4fc;

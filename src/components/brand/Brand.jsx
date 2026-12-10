@@ -1,22 +1,22 @@
-// MOVA brand: monogram tile + wordmark. One place to change the logo.
+// MOVA brand: the logo files live in public/brand (vector SVG, sharp at any size). One place to change the logo.
 export const BRAND = { name: 'MOVA', tagline: 'Agency workspace', title: 'MOVA · Agency Operations & Client Collaboration' }
 
-/** The "M" monogram, drawn as SVG so it stays crisp at any size. */
-export function MovaMark({ size = 18 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4.5 19V6.2c0-.5.6-.8 1-.4L12 12.6l6.5-6.8c.4-.4 1-.1 1 .4V19" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+/** The round icon (ring + cursor): sidebar when collapsed, favicon, small spaces. */
+export function MovaMark({ size = 28 }) {
+  return <img src="/brand/mova-mark.svg" width={size} height={size} alt="" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }} />
+}
+export function MovaLogo({ size = 30 }) {
+  return <MovaMark size={size} />
 }
 
-export function MovaLogo() {
-  return <div className="ap-sidebar__logo"><MovaMark size={19} /></div>
-}
-
-/** Wordmark text. `light` is for dark backgrounds (login hero). */
-export function MovaWordmark({ light = false, size = '1.15rem' }) {
+/** Full "mova." logo. `onDark` forces the white version (login screen); otherwise it follows light / dark mode. */
+export function MovaWordmark({ onDark = false, height = 30 }) {
+  const style = { height, width: 'auto', display: 'block' }
+  if (onDark) return <img src="/brand/mova-logo-on-dark.svg" alt="MOVA" style={style} />
   return (
-    <span className="ap-wordmark" style={{ fontSize: size, color: light ? '#fff' : 'var(--ap-text)' }}>MOVA</span>
+    <>
+      <img src="/brand/mova-logo-on-light.svg" alt="MOVA" className="ap-logo--light" style={style} />
+      <img src="/brand/mova-logo-on-dark.svg" alt="" aria-hidden="true" className="ap-logo--dark" style={style} />
+    </>
   )
 }

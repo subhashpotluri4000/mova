@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { MovaLogo, MovaWordmark } from '../components/brand/Brand'
+import { MovaWordmark } from '../components/brand/Brand'
 import { ShieldCheck, Code2, Briefcase, KanbanSquare, MessagesSquare, Video, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { useSessionStore } from '../store/sessionStore'
 import { useProjectsStore } from '../store/projectsStore'
@@ -32,6 +32,8 @@ export default function LoginPage() {
   if (signedIn) return <Navigate to={location.state?.from ?? '/dashboard'} replace />
 
   const isSignUp = tab === 'signup'
+  // Which background to show (for choosing between the two): ?look=midnight, otherwise Aurora
+  const look = new URLSearchParams(location.search).get('look') === 'midnight' ? 'is-midnight' : ''
 
   const submit = async (e) => {
     e.preventDefault()
@@ -62,28 +64,24 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="ap-login">
+    <div className={`ap-login ${look}`} data-theme="dark" data-bs-theme="dark">
       <aside className="ap-login__hero">
-        <div className="d-flex align-items-center gap-2">
-          <MovaLogo />
-          <MovaWordmark light size="1.3rem" />
-        </div>
+        <div className="ap-login__brand"><MovaWordmark onDark height={46} /></div>
         <div>
-          <h1>One workspace for the agency and its clients.</h1>
+          <h1>One workspace for the agency <em>and its clients.</em></h1>
           <p className="mt-3 mb-4">Plan sprints, ship work, and keep clients in the loop — without leaking internal dev chatter.</p>
           <div className="ap-login__feature"><KanbanSquare size={18} /> Agile boards from backlog to deployment</div>
           <div className="ap-login__feature"><Lock size={18} /> A scoped client portal with approval gates</div>
           <div className="ap-login__feature"><MessagesSquare size={18} /> Internal and client-facing chat channels</div>
           <div className="ap-login__feature"><Video size={18} /> Browser-based video syncs and demos</div>
         </div>
-        <div style={{ fontSize: '0.8rem', color: '#a5b4fc' }}>Test version · please don’t use a real password or private information</div>
+        <div className="ap-login__foot">Test version · please don’t use a real password or private information</div>
       </aside>
 
       <main className="ap-login__panel">
         <form className="ap-login__card" onSubmit={submit} noValidate>
-          <div className="ap-login__logo-mobile ap-hide-desktop d-flex align-items-center gap-2 mb-4">
-            <MovaLogo />
-            <MovaWordmark size="1.3rem" />
+          <div className="ap-login__logo-mobile ap-hide-desktop mb-4">
+            <MovaWordmark onDark height={34} />
           </div>
           <h2 className="mb-1" style={{ fontSize: '1.5rem' }}>{isSignUp ? 'Create your account' : 'Sign in to MOVA'}</h2>
           <p className="text-muted-2 mb-3">

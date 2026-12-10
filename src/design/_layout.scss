@@ -77,6 +77,7 @@
   .ap-sidebar__name, .ap-sidebar__sub, .ap-sidebar__label, .ap-nav-item__text, .ap-sidebar__user-meta,
   .ap-sidebar__projects { display: none; }
   .ap-sidebar__brand { padding: 0 1.1rem; }
+  .ap-sidebar__mark { display: block; }
   .ap-sidebar__scroll { padding-top: 1rem; }
   .ap-nav-item { justify-content: center; padding: 0; }
   .ap-sidebar__user { justify-content: center; padding: 0.4rem; background: transparent; }
@@ -152,6 +153,7 @@
     .ap-sidebar__name, .ap-sidebar__sub, .ap-sidebar__label, .ap-nav-item__text, .ap-sidebar__user-meta,
     .ap-sidebar__projects, .ap-sidebar__collapse-label { display: revert; }
     .ap-sidebar__brand { padding: 0 1.15rem; }
+    .ap-sidebar__mark { display: none; }
     .ap-sidebar__scroll { padding-top: 0.4rem; }
     .ap-nav-item { justify-content: flex-start; padding: 0 0.7rem; }
     .ap-sidebar__user { justify-content: flex-start; padding: 0.5rem; background: var(--ap-surface-2); }
@@ -175,6 +177,7 @@
     .ap-main { margin-left: 0; }
     .ap-sidebar__name, .ap-sidebar__sub, .ap-sidebar__label, .ap-nav-item__text, .ap-sidebar__user-meta,
     .ap-sidebar__projects { display: revert; }
+    .ap-sidebar__mark { display: none; }
     .ap-nav-item { justify-content: flex-start; padding: 0 0.7rem; }
     .ap-sidebar__user { justify-content: flex-start; background: var(--ap-surface-2); }
   }
@@ -191,3 +194,10 @@
 // MOVA wordmark
 .ap-wordmark { font-weight: 750; letter-spacing: 0.16em; line-height: 1.1; white-space: nowrap; }
 .ap-sidebar__name.ap-wordmark { letter-spacing: 0.16em; }
+
+// Logo: sidebar shows the full "mova." logo when open, the round icon when collapsed
+.ap-sidebar__mark { display: none; }
+.ap-sidebar__name img { max-width: 100%; }
+.ap-logo--dark { display: none !important; }
+[data-theme='dark'] .ap-logo--light { display: none !important; }
+[data-theme='dark'] .ap-logo--dark { display: block !important; }

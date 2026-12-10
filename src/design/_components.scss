@@ -232,18 +232,63 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
 }
 
 // ── Login ───────────────────────────────────────────────────
-.ap-login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: var(--ap-bg); }
-.ap-login__hero {
-  position: relative; overflow: hidden; color: #e0e7ff; padding: 3rem; display: flex; flex-direction: column; justify-content: space-between;
-  background: radial-gradient(1200px 600px at 0% 0%, #6366f1 0%, transparent 55%), radial-gradient(900px 500px at 100% 100%, #7c3aed 0%, transparent 55%), #1e1b4b;
-  &::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(180deg, transparent, #000 40%, transparent); pointer-events: none; }
-  > * { position: relative; z-index: 1; }
-  h1 { color: #fff; font-size: 2.35rem; line-height: 1.12; letter-spacing: -0.03em; max-width: 14ch; }
-  p { color: #c7d2fe; max-width: 44ch; font-size: 1rem; }
+// Always the dark brand look (ignores the light/dark setting). Two backgrounds to compare: Aurora (default) and Midnight (?look=midnight).
+.ap-login {
+  --brand-teal: #00222e; --brand-green: #2faa67; --brand-blue: #51aacc;
+  position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); color: #dbeef3;
+  background:
+    radial-gradient(55% 70% at 12% 18%, rgba(47, 170, 103, 0.42), transparent 62%),
+    radial-gradient(50% 65% at 88% 28%, rgba(81, 170, 204, 0.38), transparent 62%),
+    radial-gradient(60% 60% at 60% 110%, rgba(14, 90, 90, 0.55), transparent 65%),
+    var(--brand-teal);
+  &.is-midnight {
+    background:
+      radial-gradient(70% 55% at 50% -12%, rgba(81, 170, 204, 0.55), rgba(47, 170, 103, 0.18) 45%, transparent 72%),
+      radial-gradient(40% 35% at 50% 118%, rgba(47, 170, 103, 0.18), transparent 70%),
+      #050c10;
+  }
+  // fine grain of dots so the gradient doesn't look flat
+  &::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); background-size: 24px 24px;
+    mask-image: radial-gradient(80% 70% at 40% 40%, #000, transparent 85%); }
 }
-.ap-login__feature { display: flex; align-items: center; gap: 0.7rem; color: #e0e7ff; margin-bottom: 0.7rem; svg { color: #a5b4fc; flex-shrink: 0; } }
+.ap-login__hero {
+  position: relative; padding: 3rem clamp(2rem, 4vw, 4rem); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  h1 { color: #fff; font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.08; letter-spacing: -0.035em; max-width: 15ch; font-weight: 700; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--brand-green), var(--brand-blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  p { color: #a9cbd6; max-width: 44ch; font-size: 1.02rem; }
+}
+.ap-login__feature { display: flex; align-items: center; gap: 0.75rem; color: #dbeef3; margin-bottom: 0.75rem; font-size: 0.95rem;
+  svg { color: var(--brand-green); flex-shrink: 0; } }
+.ap-login__brand { align-self: flex-start; }
+.ap-login__foot { font-size: 0.8rem; color: #7fa7b4; }
 .ap-login__panel { display: grid; place-items: center; padding: 2rem 1.25rem; }
-.ap-login__card { width: 100%; max-width: 440px; }
+.ap-login__card {
+  width: 100%; max-width: 440px; padding: 2rem; border-radius: 20px;
+  background: rgba(10, 30, 38, 0.55); border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  h2 { color: #fff; letter-spacing: -0.02em; }
+  .text-muted-2 { color: #93b6c1 !important; }
+  .form-label { color: #cfe5ec; }
+  .form-control { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); color: #fff;
+    &:focus { background: rgba(255, 255, 255, 0.07); border-color: var(--brand-blue); box-shadow: 0 0 0 3px rgba(81, 170, 204, 0.25); } }
+  .input-group .btn { border-color: rgba(255, 255, 255, 0.12); color: #a9cbd6; background: rgba(255, 255, 255, 0.04); }
+  .ap-segmented { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); }
+  .ap-segmented__btn { color: #a9cbd6; &.is-active { background: rgba(255, 255, 255, 0.1); color: #fff; box-shadow: none; } }
+  .btn-primary { --bs-btn-bg: transparent; border: 0; color: #fff; font-weight: 600;
+    background: linear-gradient(135deg, var(--brand-green), var(--brand-blue));
+    box-shadow: 0 10px 30px -10px rgba(47, 170, 103, 0.7);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    &:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 14px 34px -10px rgba(81, 170, 204, 0.7); }
+    &:active { transform: none; } }
+}
+@media (max-width: 991.98px) {
+  .ap-login { grid-template-columns: 1fr; }
+  .ap-login__hero { display: none; }
+  .ap-login__card { padding: 1.5rem; }
+}
 .ap-persona {
   display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.9rem 1rem; text-align: left; margin-bottom: 0.65rem;
   background: var(--ap-surface); border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); color: inherit;
@@ -252,10 +297,6 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
   &.is-selected { border-color: var(--ap-primary); box-shadow: var(--ap-ring); background: var(--ap-primary-50); }
   &__radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ap-border-strong); margin-left: auto; flex-shrink: 0; display: grid; place-items: center; }
   &.is-selected &__radio { border-color: var(--ap-primary); background: var(--ap-primary); color: #fff; }
-}
-@media (max-width: 991.98px) {
-  .ap-login { grid-template-columns: 1fr; }
-  .ap-login__hero { display: none; }
 }
 
 // ── Error pages (403 / 404) ─────────────────────────────────

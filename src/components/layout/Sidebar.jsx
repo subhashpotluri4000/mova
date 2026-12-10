@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { MovaLogo, BRAND } from '../brand/Brand'
+import { MovaMark, MovaWordmark } from '../brand/Brand'
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { NAV_SECTIONS } from './navConfig'
 import { can } from '../../lib/permissions'
@@ -25,11 +25,8 @@ export default function Sidebar() {
   return (
     <aside className="ap-sidebar" aria-label="Primary">
       <div className="ap-sidebar__brand">
-        <MovaLogo />
-        <div className="flex-grow-1">
-          <div className="ap-sidebar__name ap-wordmark" style={{ fontSize: '1.05rem' }}>{BRAND.name}</div>
-          <div className="ap-sidebar__sub">{BRAND.tagline}</div>
-        </div>
+        <span className="ap-sidebar__mark"><MovaMark size={30} /></span>
+        <div className="flex-grow-1 ap-sidebar__name"><MovaWordmark height={26} /></div>
         <button className="ap-icon-btn ap-hide-desktop" onClick={closeDrawer} aria-label="Close menu"><X size={18} /></button>
       </div>
 
