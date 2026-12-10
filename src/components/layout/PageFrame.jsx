@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MovaMark } from '../brand/Brand'
 import { prefersReducedMotion, staggerIn } from '../../lib/motion'
 
-const MIN_MS = 400 // the brand loader always plays this long when you change page
+const MIN_MS = 200 // the brand loader always plays this long when you change page
 const MAX_MS = 8000 // never block a page longer than this, even if something is still loading
 let firstPage = true // right after sign-in the app skeleton already played, so the first page skips the loader
 
