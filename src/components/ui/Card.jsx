@@ -1,3 +1,5 @@
+import CountUp from './CountUp'
+
 export default function Card({ title, subtitle, action, children, className = '', bodyClassName = 'ap-card__body', flush = false, interactive = false }) {
   return (
     <section className={`ap-card ${interactive ? 'ap-card--interactive' : ''} ${className}`}>
@@ -26,7 +28,7 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'primary' }) {
           </span>
         )}
       </div>
-      <div className="ap-stat__value">{value}</div>
+      <div className="ap-stat__value"><CountUp value={value} /></div>
       {hint && <div className="ap-stat__hint">{hint}</div>}
     </div>
   )

@@ -30,6 +30,12 @@ export default function MessagePane({ conv, other, otherPresence, items, typingN
   }
   const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e) }
 
+  // Remember which messages were already there when this chat opened; only newer ones slide in.
+  const seen = useRef({ conv: null, ids: new Set() })
+  if (seen.current.conv !== conv.id) seen.current = { conv: conv.id, ids: new Set(items.map((x) => x.m.id)) }
+  const fresh = items.filter((x) => !seen.current.ids.has(x.m.id))
+  if (fresh.length > 5) fresh.forEach((x) => seen.current.ids.add(x.m.id)) // a big batch (first load) doesn't animate
+
   let lastDay = ''
   const status = conv.type === 'dm' ? ({ online: 'Online', away: 'Away', offline: 'Offline' }[otherPresence] ?? conv.description) : conv.description
 
@@ -61,7 +67,7 @@ export default function MessagePane({ conv, other, otherPresence, items, typingN
             return (
               <div key={m.id}>
                 {sep}
-                <div className={`ap-chat__msg ${view.mine ? 'is-mine' : ''}`}>
+                <div className={`ap-chat__msg ${view.mine ? 'is-mine' : ''} ${seen.current.ids.has(m.id) ? '' : 'is-new'}`}>
                   {!view.mine && <Avatar user={view.user ?? TEAM_USER} size={32} />}
                   <div className="ap-chat__bubble-wrap">
                     <div className="ap-chat__meta">

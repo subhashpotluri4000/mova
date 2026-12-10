@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { staggerIn } from '../../lib/motion'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useUiStore } from '../../store/uiStore'
 import Sidebar from './Sidebar'
@@ -13,6 +14,10 @@ export default function AppShell() {
   const closeDrawer = useUiStore((s) => s.closeDrawer)
   const { pathname } = useLocation()
 
+  // Each new page: cards and rows rise in one after another (set up before the first paint, so nothing flickers)
+  const contentRef = useRef(null)
+  useLayoutEffect(() => { staggerIn(contentRef.current) }, [pathname])
+
   // Close the mobile drawer whenever the route changes
   useEffect(() => { closeDrawer() }, [pathname, closeDrawer])
 
@@ -23,7 +28,7 @@ export default function AppShell() {
       <div className="ap-main">
         <Topbar />
         {/* key=pathname replays the soft page-in animation on navigation */}
-        <main className="ap-content" key={pathname}>
+        <main className="ap-content" key={pathname} ref={contentRef}>
           <Outlet />
         </main>
       </div>

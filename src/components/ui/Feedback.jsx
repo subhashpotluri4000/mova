@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { prefersReducedMotion } from '../../lib/motion'
 import { CheckCircle2, Info, AlertTriangle, XCircle, X } from 'lucide-react'
 import { useUiStore } from '../../store/uiStore'
 
@@ -46,9 +48,16 @@ export function EmptyState({ icon: Icon, title, description, action }) {
 
 // ── Progress ─────────────────────────────────────────────────
 export function ProgressBar({ value, tone }) {
+  // Starts empty and fills to its value once it is on screen; later changes glide.
+  const [w, setW] = useState(() => (prefersReducedMotion() ? value : 0))
+  useEffect(() => {
+    let b
+    const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setW(value)) })
+    return () => { cancelAnimationFrame(a); cancelAnimationFrame(b) }
+  }, [value])
   return (
     <div className="ap-progress" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`ap-progress__bar ${tone ? `ap-progress__bar--${tone}` : ''}`} style={{ width: `${value}%` }} />
+      <div className={`ap-progress__bar ${tone ? `ap-progress__bar--${tone}` : ''}`} style={{ width: `${w}%` }} />
     </div>
   )
 }

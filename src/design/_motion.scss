@@ -1,0 +1,87 @@
+// ─────────────────────────────────────────────────────────────
+// Motion pass. Every animation here moves or fades things only (transform + opacity),
+// which the graphics chip handles without re-drawing the page, so it stays smooth on slow phones.
+// The global "reduce motion" rule in _base.scss switches all of it off for people who ask for that.
+// ─────────────────────────────────────────────────────────────
+
+// 1. Page entrance: header, cards, rows and board columns rise one after another (index set by lib/motion.js)
+.ap-rise {
+  animation: ap-rise 0.5s var(--ap-ease) backwards;
+  animation-delay: calc(var(--ap-i, 0) * 45ms);
+}
+@keyframes ap-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+// 5. Page change: a quick soft fade (the rise above does the movement)
+.ap-content { animation: ap-page-fade 0.26s var(--ap-ease) both; }
+@keyframes ap-page-fade { from { opacity: 0; } to { opacity: 1; } }
+
+// 2. Count-up numbers keep a steady width while counting
+.ap-countup { font-variant-numeric: tabular-nums; }
+
+// 3. Progress bars fill from empty
+.ap-progress__bar { transition: width 0.9s var(--ap-ease); }
+
+// 4. Sliding highlight behind the active menu item
+.ap-sidebar__scroll.has-glider {
+  position: relative;
+  .ap-nav-item { z-index: 1; }
+  .ap-nav-item.active { background: transparent; &::before { content: none; } }
+}
+.ap-nav-glider {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
+  border-radius: var(--ap-r-md); background: var(--ap-primary-50);
+  transition: transform 0.38s var(--ap-ease), opacity 0.2s var(--ap-ease);
+  will-change: transform;
+  &::before {
+    content: ''; position: absolute; left: -0.75rem; top: 9px; bottom: 9px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--ap-primary);
+  }
+}
+
+// 6. Loading: soft pulsing placeholders (opacity only, no re-painting) and a skeleton of the app while it starts
+.ap-skeleton {
+  background: var(--ap-surface-3);
+  animation: ap-pulse 1.3s ease-in-out infinite;
+}
+@keyframes ap-pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+.ap-boot {
+  display: flex; min-height: 100vh; background: var(--ap-bg, var(--bs-body-bg));
+  animation: ap-page-fade 0.3s ease both;
+  &__side { width: var(--ap-sidebar-w, 248px); flex-shrink: 0; padding: 1.4rem 1.25rem; border-right: 1px solid var(--ap-border); }
+  &__main { flex: 1; min-width: 0; padding: 0 1.5rem; }
+  &__top { display: flex; align-items: center; gap: 1rem; height: var(--ap-topbar-h, 64px); margin-bottom: 1.5rem; border-bottom: 1px solid var(--ap-border); }
+  &__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  &__card { border: 1px solid var(--ap-border); border-radius: var(--ap-r-lg); padding: 1.1rem; background: var(--ap-surface); }
+  &__card--big { min-height: 180px; }
+  @media (max-width: 991.98px) {
+    &__side { display: none; }
+    &__main { padding: 0 1rem; }
+    &__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+// 7. Task board: cards lift on hover, leave a soft placeholder while dragged, and settle when they land
+.ap-task.is-draggable:hover:not(.is-dragging) { transform: translate3d(0, -2px, 0); }
+.ap-task.is-dragging { opacity: 0.4; transform: scale(0.97); border-style: dashed; box-shadow: none; }
+.ap-task.is-landed { animation: ap-land 0.55s var(--ap-ease); }
+@keyframes ap-land {
+  0% { transform: scale(1.06) rotate(-1.5deg); box-shadow: var(--ap-shadow-lg); }
+  60% { transform: scale(0.99); }
+  100% { transform: none; }
+}
+.ap-col { transition: border-color var(--ap-dur) var(--ap-ease), background-color var(--ap-dur) var(--ap-ease), box-shadow var(--ap-dur) var(--ap-ease); }
+
+// 8. Small feedback: icon buttons press in, ticks pop, new chat messages slide in
+.ap-icon-btn { transition: background-color var(--ap-dur-fast) var(--ap-ease), color var(--ap-dur-fast) var(--ap-ease), transform 0.12s var(--ap-ease); }
+.ap-icon-btn:active { transform: scale(0.92); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.form-check-input:checked:focus { animation: ap-tick 0.32s var(--ap-ease); }
+@keyframes ap-tick { 0% { transform: scale(1); } 45% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.ap-chat__msg.is-new { animation: ap-msg-in 0.35s var(--ap-ease) backwards; }
+.ap-chat__msg.is-new.is-mine { animation-name: ap-msg-in-mine; }
+@keyframes ap-msg-in { from { opacity: 0; transform: translate3d(-14px, 6px, 0); } to { opacity: 1; transform: none; } }
+@keyframes ap-msg-in-mine { from { opacity: 0; transform: translate3d(14px, 6px, 0); } to { opacity: 1; transform: none; } }

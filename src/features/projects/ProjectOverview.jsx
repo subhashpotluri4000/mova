@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { differenceInCalendarDays } from 'date-fns'
 import { Building2, Boxes, Star, Rocket, UsersRound, CalendarDays, Hash, Mail } from 'lucide-react'
 import Card from '../../components/ui/Card'
+import CountUp from '../../components/ui/CountUp'
 import Avatar from '../../components/ui/Avatar'
 import { RoleBadge, Pill } from '../../components/ui/Badges'
 import { ProgressBar, EmptyState } from '../../components/ui/Feedback'
@@ -22,7 +23,7 @@ function ProgressCard({ tasks, isClient }) {
   return (
     <Card title="Overall progress" subtitle={isClient ? 'Based on the features shared with you' : 'Tasks marked Done'}>
       <div className="d-flex align-items-end justify-content-between mb-2">
-        <span className="ap-stat__value">{pct}%</span>
+        <span className="ap-stat__value"><CountUp value={`${pct}%`} /></span>
         <span className="text-muted-2">{tasks.filter((t) => t.status === 'DONE').length} of {tasks.length} done</span>
       </div>
       <ProgressBar value={pct} tone={pct === 100 ? 'success' : undefined} />

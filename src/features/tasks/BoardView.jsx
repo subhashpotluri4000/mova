@@ -30,6 +30,7 @@ export default function BoardView({ project }) {
   const [filters, setFilters] = useState({ ...EMPTY_FILTERS })
   const [dragId, setDragId] = useState(null)
   const [overCol, setOverCol] = useState(null)
+  const [landedId, setLandedId] = useState(null) // the card that just moved plays a short 'settle' animation
   const [create, setCreate] = useState(null) // status preset or null
 
   const changeReqs = useOpenChangeRequests()
@@ -45,7 +46,10 @@ export default function BoardView({ project }) {
   const move = async (task, status) => {
     const res = await moveTask(task.id, status)
     if (!res.ok) push({ title: 'Couldn’t move the task', body: res.error, tone: 'danger' })
-    else if (!res.unchanged) push({ title: 'Task moved', body: `${task.key} → ${TASK_STATUSES.find((s) => s.value === status).label}`, tone: 'success' })
+    else if (!res.unchanged) {
+      setLandedId(task.id); setTimeout(() => setLandedId((cur) => (cur === task.id ? null : cur)), 700)
+      push({ title: 'Task moved', body: `${task.key} → ${TASK_STATUSES.find((s) => s.value === status).label}`, tone: 'success' })
+    }
   }
   const onDrop = (e, status) => {
     e.preventDefault()
@@ -93,7 +97,7 @@ export default function BoardView({ project }) {
                   {col.tasks.map((t) => (
                     <TaskCard
                       key={t.id} task={t} assignee={usersById[t.assignee_id]} hasClient={projectHasClient(project)} canMove={canDrag}
-                      hours={hoursBy[t.id] ?? 0} dragging={dragId === t.id} changeRequest={changeReqs.get(t.id)}
+                      hours={hoursBy[t.id] ?? 0} dragging={dragId === t.id} landed={landedId === t.id} changeRequest={changeReqs.get(t.id)}
                       onOpen={(task) => openTaskParams(setParams, task.key)} onMove={move}
                       onDragStart={(task) => setDragId(task.id)} onDragEnd={() => { setDragId(null); setOverCol(null) }}
                     />

@@ -9,10 +9,10 @@ import { TASK_STATUSES } from '../../lib/constants'
  * One card on the Kanban board. Click (or Enter) opens the task; if the viewer may move tasks the card is
  * draggable AND has a "Move to…" menu, which is the keyboard / touch-friendly alternative to dragging.
  */
-export default function TaskCard({ task, assignee, hasClient, canMove, dragging, onOpen, onMove, onDragStart, onDragEnd, hours, changeRequest }) {
+export default function TaskCard({ task, assignee, hasClient, canMove, dragging, landed, onOpen, onMove, onDragStart, onDragEnd, hours, changeRequest }) {
   return (
     <article
-      className={`ap-task ${dragging ? 'is-dragging' : ''} ${canMove ? 'is-draggable' : ''}`}
+      className={`ap-task ${dragging ? 'is-dragging' : ''} ${canMove ? 'is-draggable' : ''} ${landed ? 'is-landed' : ''}`}
       data-task={task.key}
       draggable={canMove}
       onDragStart={(e) => { e.dataTransfer.setData('text/plain', task.id); e.dataTransfer.effectAllowed = 'move'; onDragStart?.(task) }}

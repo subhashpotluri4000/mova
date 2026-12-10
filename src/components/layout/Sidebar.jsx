@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { MovaMark, MovaWordmark } from '../brand/Brand'
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { NAV_SECTIONS } from './navConfig'
@@ -21,6 +22,31 @@ export default function Sidebar() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed)
   const toggle = useUiStore((s) => s.toggleSidebar)
   const closeDrawer = useUiStore((s) => s.closeDrawer)
+  const { pathname } = useLocation()
+  const navRef = useRef(null)
+  const gliderRef = useRef(null)
+  const placed = useRef(false)
+
+  // The highlight behind the active menu item slides to the new item instead of jumping.
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const g = gliderRef.current
+    if (!nav || !g) return
+    const place = () => {
+      const a = nav.querySelector('.ap-nav-item.active')
+      if (!a || !a.offsetWidth) { g.style.opacity = '0'; return }
+      if (!placed.current) g.style.transition = 'none' // first time: appear in place, no slide from the top
+      g.style.width = `${a.offsetWidth}px`
+      g.style.height = `${a.offsetHeight}px`
+      g.style.transform = `translate3d(${a.offsetLeft}px, ${a.offsetTop}px, 0)`
+      g.style.opacity = '1'
+      if (!placed.current) { void g.offsetWidth; g.style.transition = ''; placed.current = true }
+    }
+    place()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
+    ro?.observe(nav)
+    return () => ro?.disconnect()
+  }, [pathname, collapsed, projects.length])
 
   return (
     <aside className="ap-sidebar" aria-label="Primary">
@@ -30,7 +56,8 @@ export default function Sidebar() {
         <button className="ap-icon-btn ap-hide-desktop" onClick={closeDrawer} aria-label="Close menu"><X size={18} /></button>
       </div>
 
-      <nav className="ap-sidebar__scroll">
+      <nav className="ap-sidebar__scroll has-glider" ref={navRef}>
+        <span className="ap-nav-glider" ref={gliderRef} aria-hidden="true" />
         {NAV_SECTIONS.map((section) => {
           const items = section.items.filter((i) => !i.action || can(user.role, i.action))
           if (!items.length) return null

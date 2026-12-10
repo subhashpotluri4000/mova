@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { differenceInCalendarDays } from 'date-fns'
 import { Building2, CalendarDays, FileCheck2, ArrowRight } from 'lucide-react'
 import Card from '../../components/ui/Card'
+import CountUp from '../../components/ui/CountUp'
 import { ProjectStatusBadge } from '../../components/ui/Badges'
 import { ProgressBar } from '../../components/ui/Feedback'
 import ProjectHeader, { ProjectCrumbs } from '../projects/ProjectHeader'
@@ -47,7 +48,7 @@ export default function ClientProjectOverview({ project }) {
 
           <Card title="Overall progress" subtitle="Based on the deliverables shared with you">
             <div className="d-flex align-items-end justify-content-between mb-2" data-testid="client-progress">
-              <span className="ap-stat__value">{pct}%</span>
+              <span className="ap-stat__value"><CountUp value={`${pct}%`} /></span>
               <span className="text-muted-2">{tasks.filter((t) => t.status === 'DONE').length} of {tasks.length} approved</span>
             </div>
             <ProgressBar value={pct} tone={pct === 100 ? 'success' : undefined} />
