@@ -13,6 +13,7 @@ export const useSessionStore = create(
       userId: null,
       mode: null,
       ready: false,
+      loadError: null, // set when the workspace could not be loaded (bad connection); shows a Try again screen instead of signing the person out
       // Demo sign-in (mock persona)
       signIn: (userId) => set({ userId, mode: 'demo' }),
       // Demo role switcher: jump to the demo persona for that role
@@ -20,6 +21,7 @@ export const useSessionStore = create(
       // Real sign-in (called by lib/auth.js after the profile is loaded)
       setReal: (userId) => set({ userId, mode: 'real' }),
       setReady: (ready) => set({ ready }),
+      setLoadError: (loadError) => set({ loadError }),
       signOut: () => set({ userId: null, mode: null }),
     }),
     {

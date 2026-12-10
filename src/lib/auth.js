@@ -101,22 +101,57 @@ async function refreshWorkspace() {
   } finally { refreshing = false }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let loading = false // true while a sign-in load is running, so the start-up failsafe doesn't give up too early
+
+/** Run a database call up to 3 times, so one dropped request on a weak connection doesn't break the whole load.
+ *  Network failures that throw are turned into a normal { ok: false } result. */
+async function withRetry(fn) {
+  let last
+  for (let i = 0; i < 3; i++) {
+    try {
+      last = await fn()
+      if (last.ok) return last
+      if (last.fatal) return last // the account really isn't there: retrying won't help
+    } catch (e) {
+      last = { ok: false, error: e?.message || 'Network error' }
+    }
+    if (i < 2) await sleep(700 * (i + 1))
+  }
+  return last
+}
+
 /** Load the signed-in person's profile (name + ROLE) from the database. */
 async function applySession(authUser) {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', authUser.id).single()
-  if (error || !data) {
-    await supabase.auth.signOut()
-    useSessionStore.getState().signOut()
-    toast({ title: 'Could not load your account', body: 'Please try signing in again.', tone: 'danger' })
+  loading = true
+  try { await loadSession(authUser) } finally { loading = false }
+}
+
+async function loadSession(authUser) {
+  const session = useSessionStore.getState()
+  session.setLoadError(null)
+  const prof = await withRetry(async () => {
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', authUser.id).single()
+    if (data) return { ok: true, data }
+    // "no rows" means this account has no profile (a real problem); anything else is a network or server hiccup
+    return { ok: false, fatal: error?.code === 'PGRST116', error: error?.message || 'Could not load your account' }
+  })
+  if (!prof.ok) {
+    if (prof.fatal) {
+      await supabase.auth.signOut()
+      session.signOut()
+      toast({ title: 'Could not load your account', body: 'Please try signing in again.', tone: 'danger' })
+    } else {
+      session.setLoadError(prof.error) // stay signed in; the screen offers Try again
+    }
     return
   }
+  const data = prof.data
   // Load the real workspace (people, projects, members) BEFORE marking the person as signed in,
   // so the screens never flash empty. The database only returns what this person may see.
-  const ws = await fetchWorkspace()
+  const ws = await withRetry(fetchWorkspace)
   if (!ws.ok) {
-    await supabase.auth.signOut()
-    useSessionStore.getState().signOut()
-    toast({ title: 'Could not load your workspace', body: ws.error, tone: 'danger' })
+    session.setLoadError(ws.error || 'Could not load your workspace') // stay signed in; the screen offers Try again
     return
   }
   const people = ws.profiles.some((p) => p.id === data.id) ? ws.profiles : [...ws.profiles, data]
@@ -130,8 +165,32 @@ async function applySession(authUser) {
 }
 
 /** Call once when the app starts. Restores a saved session and keeps the app in step with Supabase. */
+/** "Try again" on the load-error screen. */
+export async function retryLoad() {
+  useSessionStore.getState().setLoadError(null)
+  useSessionStore.getState().setReady(false)
+  try {
+    const { data } = await supabase.auth.getUser()
+    if (data?.user) await applySession(data.user)
+  } catch (e) {
+    useSessionStore.getState().setLoadError(e?.message || 'Network error')
+  } finally {
+    useSessionStore.getState().setReady(true)
+  }
+}
+
 export function initAuth() {
-  const failsafe = setTimeout(() => useSessionStore.getState().setReady(true), 4000)
+  // Failsafe: never leave the skeleton on screen forever. If a sign-in load is still running we keep waiting (up to 30 s)
+  // instead of sending a signed-in person to the login page just because their connection is slow.
+  const startedAt = Date.now()
+  let failsafe
+  const arm = () => {
+    failsafe = setTimeout(() => {
+      if (loading && Date.now() - startedAt < 30000) arm()
+      else useSessionStore.getState().setReady(true)
+    }, 4000)
+  }
+  arm()
   supabase.auth.onAuthStateChange((_event, session) => {
     // Never await Supabase calls directly inside this callback; hand off to the next tick.
     setTimeout(async () => {

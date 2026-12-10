@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import PageFrame from './PageFrame'
 import TooltipLayer from './TooltipLayer'
+import ErrorBoundary from '../ErrorBoundary'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useUiStore } from '../../store/uiStore'
 import Sidebar from './Sidebar'
@@ -29,7 +30,7 @@ export default function AppShell() {
         <Topbar />
         {/* a new page = a fresh frame: short brand loader, then the page rises in */}
         <main className="ap-content" key={pageKey}>
-          <PageFrame><Outlet /></PageFrame>
+          <ErrorBoundary resetKey={pageKey}><PageFrame><Outlet /></PageFrame></ErrorBoundary>
         </main>
       </div>
       <BottomTabBar />
