@@ -5,14 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAFAF9" />
+    <meta name="theme-color" content="#0f1115" />
     <meta name="description" content="MOVA — agency operations and client collaboration platform (frontend prototype)." />
     <meta name="application-name" content="MOVA" />
     <script>
       (function () {
         try {
           var c = localStorage.getItem('mova-theme');
-          var t = c === 'dark' || (c === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+          var t = c === 'light' || (c === 'system' && !window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'light' : 'dark';
           var r = document.documentElement;
           r.setAttribute('data-bs-theme', t); r.setAttribute('data-theme', t); r.style.colorScheme = t;
         } catch (e) {}

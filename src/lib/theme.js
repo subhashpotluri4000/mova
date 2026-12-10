@@ -6,8 +6,8 @@ export const THEMES = ['light', 'dark', 'system']
 export function getThemeChoice() {
   try {
     const v = localStorage.getItem(KEY)
-    return THEMES.includes(v) ? v : 'light'
-  } catch { return 'light' }
+    return THEMES.includes(v) ? v : 'dark' // new visitors start in dark; they can switch any time
+  } catch { return 'dark' }
 }
 
 const systemDark = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
