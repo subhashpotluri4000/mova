@@ -91,7 +91,7 @@ export function ActivityCard({ activity, allTo }) {
                 <Avatar user={actor} size={30} />
                 <div className="min-w-0">
                   <div className="ap-feed__text">
-                    <b style={{ color: 'var(--ap-text)' }}>{actor.name.split(' ')[0]}</b> {a.kind === 'UPDATE' || a.kind === 'MILESTONE' ? (a.kind === 'UPDATE' ? 'posted a client update' : a.text) : a.text}
+                    <b style={{ color: 'var(--ap-text)' }}>{actor?.name?.split(' ')[0] ?? 'Someone'}</b> {a.kind === 'UPDATE' || a.kind === 'MILESTONE' ? (a.kind === 'UPDATE' ? 'posted a client update' : a.text) : a.text}
                     {a.task_key && <> <code className="tabular">{a.task_key}</code></>}
                   </div>
                   {(a.detail || a.kind === 'UPDATE') && <blockquote className="ap-feed__quote">{a.detail ?? a.text}</blockquote>}
