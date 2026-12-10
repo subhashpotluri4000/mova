@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { staggerIn } from '../../lib/motion'
+import { useEffect } from 'react'
+import PageFrame from './PageFrame'
+import TooltipLayer from './TooltipLayer'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useUiStore } from '../../store/uiStore'
 import Sidebar from './Sidebar'
@@ -14,9 +15,8 @@ export default function AppShell() {
   const closeDrawer = useUiStore((s) => s.closeDrawer)
   const { pathname } = useLocation()
 
-  // Each new page: cards and rows rise in one after another (set up before the first paint, so nothing flickers)
-  const contentRef = useRef(null)
-  useLayoutEffect(() => { staggerIn(contentRef.current) }, [pathname])
+  // Switching conversations inside Chat is not a page change: no loader, no reload of the chat screen.
+  const pageKey = pathname.startsWith('/chat') ? '/chat' : pathname
 
   // Close the mobile drawer whenever the route changes
   useEffect(() => { closeDrawer() }, [pathname, closeDrawer])
@@ -27,14 +27,15 @@ export default function AppShell() {
       <div className="ap-scrim" onClick={closeDrawer} aria-hidden="true" />
       <div className="ap-main">
         <Topbar />
-        {/* key=pathname replays the soft page-in animation on navigation */}
-        <main className="ap-content" key={pathname} ref={contentRef}>
-          <Outlet />
+        {/* a new page = a fresh frame: short brand loader, then the page rises in */}
+        <main className="ap-content" key={pageKey}>
+          <PageFrame><Outlet /></PageFrame>
         </main>
       </div>
       <BottomTabBar />
       <PermissionsMatrixModal />
       <ToastHost />
+      <TooltipLayer />
     </div>
   )
 }

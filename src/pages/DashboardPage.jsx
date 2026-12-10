@@ -114,7 +114,7 @@ export default function DashboardPage() {
           ) : (
             <TaskListCard title="Assigned to you" subtitle="Open tasks, newest first" tasks={mine} projects={projects} emptyTitle="You’re clear" emptyText="No open tasks are assigned to you." />
           )}
-          <ActivityCard activity={activity} />
+          <ActivityCard activity={activity} allTo={user?.role === 'ADMIN' ? '/activity' : undefined} />
         </div>
       </div>
     </>

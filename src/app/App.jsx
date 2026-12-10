@@ -12,6 +12,7 @@ import MyTasksPage from '../pages/MyTasksPage'
 import BacklogPage from '../pages/BacklogPage'
 import TimeReportsPage from '../pages/TimeReportsPage'
 import MembersDirectoryPage from '../pages/MembersDirectoryPage'
+import ActivityPage from '../pages/ActivityPage'
 import ChatPage from '../features/chat/ChatPage'
 import MeetingsPage from '../features/meetings/MeetingsPage'
 import MeetingLobby from '../features/meetings/MeetingLobby'
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/meetings/:id" element={<RequireAccess action={ACTIONS.VIDEO_JOIN}><MeetingLobby /></RequireAccess>} />
           <Route path="/meetings/:id/room" element={<RequireAccess action={ACTIONS.VIDEO_JOIN}><MeetingRoom /></RequireAccess>} />
           <Route path="/reports/time" element={<RequireAccess action={ACTIONS.VIEW_BILLABLE_REPORTS}><TimeReportsPage /></RequireAccess>} />
+          <Route path="/activity" element={<RequireAccess action={ACTIONS.PROVISION_PROJECTS}><ActivityPage /></RequireAccess>} />
           <Route path="/members" element={<RequireAccess action={ACTIONS.PROVISION_PROJECTS}><MembersDirectoryPage /></RequireAccess>} />
 
           <Route path="/settings" element={<SettingsPage />} />

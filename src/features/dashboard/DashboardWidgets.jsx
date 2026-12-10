@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, ArrowRight } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Avatar, { AvatarGroup } from '../../components/ui/Avatar'
 import { ProjectTypeBadge, ProjectStatusBadge, StatusBadge, PriorityBadge, Pill } from '../../components/ui/Badges'
@@ -71,13 +71,15 @@ export function ProjectsCard({ projects, tasks, isClient }) {
 }
 
 // ── Activity feed ──
-export function ActivityCard({ activity }) {
+/** `allTo`: when set (admin dashboard), the card links to the full Recent activity page. */
+export function ActivityCard({ activity, allTo }) {
   const users = useProjectsStore((s) => s.users)
   const me = useCurrentUser()
   // Clients get client-safe wording (no developer names, no internal descriptions)
   if (me?.role === ROLES.CLIENT) return <Card title="Recent activity" flush><ClientFeed activity={activity} limit={7} /></Card>
   return (
-    <Card title="Recent activity" flush>
+    <Card title={allTo ? <Link to={allTo} className="ap-card__title-link">Recent activity</Link> : 'Recent activity'} flush
+      action={allTo && <Link to={allTo} className="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1">View all <ArrowRight size={14} /></Link>}>
       {activity.length === 0 ? (
         <EmptyState title="Nothing yet" description="Activity from your projects will show up here." />
       ) : (
