@@ -86,8 +86,8 @@ export default function LoginPage() {
             <span className="ap-float__bar"><i style={{ width: '82%' }} /></span>
           </div>
           <div className="ap-float__card ap-float__card--4">
-            <span className="ap-float__avatar">PN</span>
-            <span><b>Priya</b><small>Deployed to staging. Ready for review.</small></span>
+            <span className="ap-float__avatar">DT</span>
+            <span><b>Dev team</b><small>Deployed to staging. Ready for review.</small></span>
           </div>
         </div>
       </aside>
