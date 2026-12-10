@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Table2, ChevronDown, RotateCcw, Settings, Moon, Sun } from 'lucide-react'
-import { getThemeChoice, resolveTheme, setThemeChoice } from '../../lib/theme'
+import { LogOut, Table2, ChevronDown, RotateCcw, Settings } from 'lucide-react'
 import { ConfirmModal } from '../ui/Modal'
 import { resetDemoData } from '../../store/demoData'
 import { useSessionStore } from '../../store/sessionStore'
@@ -58,7 +57,6 @@ export default function UserMenu() {
             </div>
           )}
           <DropdownItem icon={Settings} onClick={() => { close(); navigate('/settings') }}>Settings and password</DropdownItem>
-          <DropdownItem icon={resolveTheme(getThemeChoice()) === 'dark' ? Sun : Moon} onClick={() => { setThemeChoice(resolveTheme(getThemeChoice()) === 'dark' ? 'light' : 'dark'); close() }}>{resolveTheme(getThemeChoice()) === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</DropdownItem>
           <DropdownItem icon={Table2} onClick={() => { openMatrix(); close() }}>View access matrix</DropdownItem>
           {!isReal && <DropdownItem icon={RotateCcw} onClick={() => { close(); setConfirmReset(true) }}>Reset demo data</DropdownItem>}
           <DropdownItem icon={LogOut} danger onClick={() => { close(); signOutAll(); navigate('/login') }}>Sign out</DropdownItem>

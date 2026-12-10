@@ -85,3 +85,23 @@
 .ap-chat__msg.is-new.is-mine { animation-name: ap-msg-in-mine; }
 @keyframes ap-msg-in { from { opacity: 0; transform: translate3d(-14px, 6px, 0); } to { opacity: 1; transform: none; } }
 @keyframes ap-msg-in-mine { from { opacity: 0; transform: translate3d(14px, 6px, 0); } to { opacity: 1; transform: none; } }
+
+// Dropdown lists (filters on the board and elsewhere): the hovered / chosen option uses the brand green,
+// not the computer's default blue. Browsers that can't restyle their dropdowns (Firefox, Safari, phones) keep their own look.
+@supports (appearance: base-select) {
+  .form-select { appearance: base-select; }
+  .form-select::picker-icon { display: none; } // Bootstrap already draws the arrow
+  .form-select::picker(select) {
+    appearance: base-select;
+    border: 1px solid var(--ap-border); border-radius: var(--ap-r-md);
+    background: var(--ap-surface); color: var(--ap-text);
+    box-shadow: var(--ap-shadow-lg); padding: 0.3rem; margin-top: 4px;
+  }
+  .form-select option {
+    padding: 0.45rem 0.65rem; border-radius: 7px; font-size: 0.875rem; color: var(--ap-text); cursor: pointer;
+    transition: background-color var(--ap-dur-fast) var(--ap-ease), color var(--ap-dur-fast) var(--ap-ease);
+    &::checkmark { display: none; }
+    &:hover, &:focus-visible { background: var(--ap-primary-50); color: var(--ap-primary-700); outline: none; }
+    &:checked { background: var(--ap-primary); color: #fff; font-weight: 600; }
+  }
+}
