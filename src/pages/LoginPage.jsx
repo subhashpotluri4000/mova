@@ -32,8 +32,6 @@ export default function LoginPage() {
   if (signedIn) return <Navigate to={location.state?.from ?? '/dashboard'} replace />
 
   const isSignUp = tab === 'signup'
-  // Which background to show (for choosing between the two): ?look=midnight, otherwise Aurora
-  const look = new URLSearchParams(location.search).get('look') === 'midnight' ? 'is-midnight' : ''
 
   const submit = async (e) => {
     e.preventDefault()
@@ -64,7 +62,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className={`ap-login ${look}`} data-theme="dark" data-bs-theme="dark">
+    <div className="ap-login" data-theme="dark" data-bs-theme="dark">
       <aside className="ap-login__hero">
         <div className="ap-login__brand"><MovaWordmark onDark height={46} /></div>
         <div>

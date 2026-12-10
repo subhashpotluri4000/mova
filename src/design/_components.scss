@@ -232,22 +232,15 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
 }
 
 // ── Login ───────────────────────────────────────────────────
-// Always the dark brand look (ignores the light/dark setting). Two backgrounds to compare: Aurora (default) and Midnight (?look=midnight).
+// Always the dark brand look (ignores the light/dark setting): "Midnight", near-black with one teal light from the top.
 .ap-login {
   --brand-teal: #00222e; --brand-green: #2faa67; --brand-blue: #51aacc;
   position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); color: #dbeef3;
   background:
-    radial-gradient(55% 70% at 12% 18%, rgba(47, 170, 103, 0.42), transparent 62%),
-    radial-gradient(50% 65% at 88% 28%, rgba(81, 170, 204, 0.38), transparent 62%),
-    radial-gradient(60% 60% at 60% 110%, rgba(14, 90, 90, 0.55), transparent 65%),
-    var(--brand-teal);
-  &.is-midnight {
-    background:
       radial-gradient(70% 55% at 50% -12%, rgba(81, 170, 204, 0.55), rgba(47, 170, 103, 0.18) 45%, transparent 72%),
       radial-gradient(40% 35% at 50% 118%, rgba(47, 170, 103, 0.18), transparent 70%),
       #050c10;
-  }
   // fine grain of dots so the gradient doesn't look flat
   &::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); background-size: 24px 24px;
