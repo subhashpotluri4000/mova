@@ -106,7 +106,7 @@ let loading = false // true while a sign-in load is running, so the start-up fai
 
 /** Run a database call up to 3 times, so one dropped request on a weak connection doesn't break the whole load.
  *  Network failures that throw are turned into a normal { ok: false } result. */
-async function withRetry(fn) {
+export async function withRetry(fn, delayMs = 700) {
   let last
   for (let i = 0; i < 3; i++) {
     try {
@@ -116,7 +116,7 @@ async function withRetry(fn) {
     } catch (e) {
       last = { ok: false, error: e?.message || 'Network error' }
     }
-    if (i < 2) await sleep(700 * (i + 1))
+    if (i < 2) await sleep(delayMs * (i + 1))
   }
   return last
 }
