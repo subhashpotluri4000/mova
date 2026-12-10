@@ -26,6 +26,7 @@ a { color: var(--ap-primary); transition: color var(--ap-dur-fast) var(--ap-ease
 a:hover { color: var(--ap-primary-600); }
 
 code, pre, kbd { font-family: var(--bs-font-monospace); }
+code { color: var(--ap-primary-700); }
 .tabular { font-variant-numeric: tabular-nums; }
 .text-muted-2 { color: var(--ap-text-3) !important; }
 .text-faint { color: var(--ap-text-4) !important; }
@@ -59,7 +60,13 @@ code, pre, kbd { font-family: var(--bs-font-monospace); }
   --bs-btn-hover-border-color: var(--ap-primary-600);
   --bs-btn-active-bg: var(--ap-primary-700);
   --bs-btn-active-border-color: var(--ap-primary-700);
-  box-shadow: 0 1px 2px rgba(55, 48, 163, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  // MOVA gradient button (the colours come from the logo)
+  --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--ap-primary); --bs-btn-disabled-border-color: transparent;
+  border-color: transparent; background-image: var(--ap-grad); font-weight: 600;
+  box-shadow: var(--ap-glow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  &:hover { background-image: var(--ap-grad-hover); border-color: transparent; }
+  &:active, &.active { border-color: transparent; }
 }
 .btn-ghost {
   --bs-btn-color: var(--ap-text-2);

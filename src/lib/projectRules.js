@@ -52,8 +52,8 @@ export function makeKey(name, projects) {
   return base
 }
 
-// Same indigo-led palette as the design system; cycles for new projects.
-export const PROJECT_COLORS = ['#4f46e5', '#0d9488', '#be185d', '#d97706', '#0284c7', '#7c3aed', '#475569', '#15803d']
+// Brand-led palette (MOVA teal first); cycles for new projects.
+export const PROJECT_COLORS = ['#0d8a6c', '#0d9488', '#be185d', '#d97706', '#0284c7', '#7c3aed', '#475569', '#15803d']
 export const nextColor = (projects) => PROJECT_COLORS[projects.length % PROJECT_COLORS.length]
 
 /** Returns an object of field → message. Empty object = valid. */

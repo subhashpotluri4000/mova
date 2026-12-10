@@ -14,7 +14,7 @@
   &--archived { background: var(--ap-surface-2); .ap-proj-mark { filter: grayscale(0.7); opacity: 0.75; } .ap-proj-card__title { color: var(--ap-text-3); } }
   &.is-new { animation: ap-flash 2.4s var(--ap-ease) both; }
 }
-@keyframes ap-flash { 0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5); border-color: var(--ap-primary); } 60% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); border-color: var(--ap-primary); } 100% { box-shadow: var(--ap-shadow-xs); } }
+@keyframes ap-flash { 0% { box-shadow: 0 0 0 0 rgba(13, 138, 108, 0.5); border-color: var(--ap-primary); } 60% { box-shadow: 0 0 0 8px rgba(13, 138, 108, 0); border-color: var(--ap-primary); } 100% { box-shadow: var(--ap-shadow-xs); } }
 
 .ap-banner {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.8rem 1rem; margin-bottom: 1rem;

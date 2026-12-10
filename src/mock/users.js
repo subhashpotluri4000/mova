@@ -3,7 +3,7 @@
 import { ago } from './utils'
 
 export const USERS = [
-  { id: 'u1', name: 'Aarav Mehta', email: 'aarav@mova.agency', role: 'ADMIN', title: 'Agency Director', color: '#4f46e5', presence: 'online', created_at: ago({ d: 640 }) },
+  { id: 'u1', name: 'Aarav Mehta', email: 'aarav@mova.agency', role: 'ADMIN', title: 'Agency Director', color: '#0d8a6c', presence: 'online', created_at: ago({ d: 640 }) },
   { id: 'u2', name: 'Priya Nair', email: 'priya@mova.agency', role: 'DEV', title: 'Senior Full-Stack Developer', color: '#0d9488', presence: 'online', created_at: ago({ d: 610 }) },
   { id: 'u3', name: 'Rohan Das', email: 'rohan@mova.agency', role: 'DEV', title: 'Backend Engineer', color: '#e11d48', presence: 'away', created_at: ago({ d: 540 }) },
   { id: 'u4', name: 'Sneha Iyer', email: 'sneha@mova.agency', role: 'DEV', title: 'Frontend Engineer', color: '#d97706', presence: 'online', created_at: ago({ d: 420 }) },

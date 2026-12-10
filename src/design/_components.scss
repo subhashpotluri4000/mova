@@ -248,12 +248,11 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
 }
 .ap-login__hero {
   position: relative; padding: 3rem clamp(2rem, 4vw, 4rem); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
-  h1 { color: #fff; font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.08; letter-spacing: -0.035em; max-width: 15ch; font-weight: 700; }
-  h1 em { font-style: normal; background: linear-gradient(90deg, var(--brand-green), var(--brand-blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  p { color: #a9cbd6; max-width: 44ch; font-size: 1.02rem; }
+  h1 { color: #fff; font-size: clamp(2.6rem, 4.6vw, 4.2rem); line-height: 1.02; letter-spacing: -0.045em; max-width: 11ch; font-weight: 750; margin: 0; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, #3cc98b, #5cb6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  p { color: #93b6c1; max-width: 40ch; font-size: 1.1rem; }
+  > :not(.ap-float) { position: relative; z-index: 1; }
 }
-.ap-login__feature { display: flex; align-items: center; gap: 0.75rem; color: #dbeef3; margin-bottom: 0.75rem; font-size: 0.95rem;
-  svg { color: var(--brand-green); flex-shrink: 0; } }
 .ap-login__brand { align-self: flex-start; }
 .ap-login__foot { font-size: 0.8rem; color: #7fa7b4; }
 .ap-login__panel { display: grid; place-items: center; padding: 2rem 1.25rem; }
@@ -271,7 +270,7 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
   .ap-segmented { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); }
   .ap-segmented__btn { color: #a9cbd6; &.is-active { background: rgba(255, 255, 255, 0.1); color: #fff; box-shadow: none; } }
   .btn-primary { --bs-btn-bg: transparent; border: 0; color: #fff; font-weight: 600;
-    background: linear-gradient(135deg, var(--brand-green), var(--brand-blue));
+    background: linear-gradient(135deg, #1f9e64, #2f8fbb);
     box-shadow: 0 10px 30px -10px rgba(47, 170, 103, 0.7);
     transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
     &:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 14px 34px -10px rgba(81, 170, 204, 0.7); }
@@ -292,9 +291,37 @@ kbd.ap-kbd { background: var(--ap-surface); border: 1px solid var(--ap-border-st
   &.is-selected &__radio { border-color: var(--ap-primary); background: var(--ap-primary); color: #fff; }
 }
 
+// Floating "live" cards on the login hero. Only transform/opacity animate (smooth on any device);
+// they stop for people who prefer less motion and are hidden on small screens.
+.ap-float { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.ap-float__card {
+  position: absolute; display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.95rem; min-width: 220px;
+  border-radius: 14px; background: rgba(14, 32, 40, 0.72); border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #dbeef3; font-size: 0.82rem; will-change: transform;
+  animation: ap-float 9s ease-in-out infinite, ap-float-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  b { display: block; font-weight: 600; color: #fff; }
+  small { display: block; color: #8fb2bd; font-size: 0.74rem; }
+  &--1 { top: 12%; right: 7%; animation-delay: 0s, 0.15s; }
+  &--2 { top: 26%; left: 30%; animation-duration: 11s, 0.9s; animation-delay: -3s, 0.3s; }
+  &--3 { top: 50%; right: 3%; min-width: 200px; flex-direction: column; align-items: stretch; gap: 0.5rem; animation-duration: 10s, 0.9s; animation-delay: -5s, 0.45s; }
+  &--4 { bottom: 13%; left: 36%; animation-duration: 12s, 0.9s; animation-delay: -7s, 0.6s; }
+}
+.ap-float__icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0;
+  &.is-green { background: rgba(47, 170, 103, 0.18); color: #4fd296; }
+  &.is-blue { background: rgba(81, 170, 204, 0.18); color: #6cc3e6; } }
+.ap-float__row { display: flex; justify-content: space-between; b { display: inline; } small { display: inline; color: #4fd296; font-weight: 600; } }
+.ap-float__bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden;
+  i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2faa67, #51aacc); } }
+.ap-float__avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 0.7rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, #0f9466, #1a83ad); }
+@keyframes ap-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -14px, 0); } }
+@keyframes ap-float-in { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .ap-float__card { animation: none; } }
+@media (max-width: 1199.98px) { .ap-float__card--2, .ap-float__card--4 { display: none; } }
+
 // ── Error pages (403 / 404) ─────────────────────────────────
 .ap-error { max-width: 520px; margin: 6vh auto 0; text-align: center;
-  &__code { font-size: 5.5rem; font-weight: 700; letter-spacing: -0.06em; line-height: 1; background: linear-gradient(180deg, var(--ap-primary) 0%, #a5b4fc 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  &__code { font-size: 5.5rem; font-weight: 700; letter-spacing: -0.06em; line-height: 1; background: var(--ap-grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
   &__icon { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; margin: 0 auto 1.25rem; background: var(--ap-danger-soft); color: var(--ap-danger); }
   p { color: var(--ap-text-3); }
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { MovaWordmark } from '../components/brand/Brand'
-import { ShieldCheck, Code2, Briefcase, KanbanSquare, MessagesSquare, Video, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ShieldCheck, Code2, Briefcase, ArrowRight, Eye, EyeOff, CheckCircle2, BadgeCheck } from 'lucide-react'
 import { useSessionStore } from '../store/sessionStore'
 import { useProjectsStore } from '../store/projectsStore'
 import { useUiStore } from '../store/uiStore'
@@ -66,14 +66,30 @@ export default function LoginPage() {
       <aside className="ap-login__hero">
         <div className="ap-login__brand"><MovaWordmark onDark height={46} /></div>
         <div>
-          <h1>One workspace for the agency <em>and its clients.</em></h1>
-          <p className="mt-3 mb-4">Plan sprints, ship work, and keep clients in the loop — without leaking internal dev chatter.</p>
-          <div className="ap-login__feature"><KanbanSquare size={18} /> Agile boards from backlog to deployment</div>
-          <div className="ap-login__feature"><Lock size={18} /> A scoped client portal with approval gates</div>
-          <div className="ap-login__feature"><MessagesSquare size={18} /> Internal and client-facing chat channels</div>
-          <div className="ap-login__feature"><Video size={18} /> Browser-based video syncs and demos</div>
+          <h1>Where your projects <em>move forward.</em></h1>
+          <p className="mt-3 mb-0">Your team and your clients, on one live workspace.</p>
         </div>
         <div className="ap-login__foot">Test version · please don’t use a real password or private information</div>
+
+        {/* Floating "live" cards: decoration only, they show what MOVA does */}
+        <div className="ap-float" aria-hidden="true">
+          <div className="ap-float__card ap-float__card--1">
+            <span className="ap-float__icon is-green"><CheckCircle2 size={16} /></span>
+            <span><b>Task moved to Done</b><small>LUM-12 · Checkout redesign</small></span>
+          </div>
+          <div className="ap-float__card ap-float__card--2">
+            <span className="ap-float__icon is-blue"><BadgeCheck size={16} /></span>
+            <span><b>Client approved</b><small>Northwind · Driver app v2</small></span>
+          </div>
+          <div className="ap-float__card ap-float__card--3">
+            <span className="ap-float__row"><b>Sprint 4</b><small>82%</small></span>
+            <span className="ap-float__bar"><i style={{ width: '82%' }} /></span>
+          </div>
+          <div className="ap-float__card ap-float__card--4">
+            <span className="ap-float__avatar">PN</span>
+            <span><b>Priya</b><small>Deployed to staging. Ready for review.</small></span>
+          </div>
+        </div>
       </aside>
 
       <main className="ap-login__panel">

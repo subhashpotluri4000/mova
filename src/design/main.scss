@@ -5,7 +5,7 @@
 // 2. Then our tokens, base styles, layout and component styles.
 // ─────────────────────────────────────────────────────────────
 @use 'bootstrap/scss/bootstrap' with (
-  $primary: #4f46e5,
+  $primary: #0d8a6c,
   $secondary: #64748b,
   $success: #16a34a,
   $info: #0284c7,
@@ -34,7 +34,7 @@
   $input-padding-y: 0.55rem,
   $input-padding-x: 0.8rem,
   $input-border-color: #d6d3d1,
-  $input-focus-border-color: #818cf8,
+  $input-focus-border-color: #5cc7a3,
   $input-btn-focus-width: 0.2rem,
   $input-btn-focus-color-opacity: 0.22,
   $card-border-color: #e7e5e4,

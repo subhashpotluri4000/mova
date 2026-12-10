@@ -27,9 +27,9 @@
   &__logo {
     width: 34px; height: 34px; flex-shrink: 0;
     border-radius: 10px;
-    background: linear-gradient(145deg, #6366f1 0%, #4338ca 100%);
+    background: var(--ap-grad);
     display: grid; place-items: center; color: #fff;
-    box-shadow: 0 4px 10px -2px rgba(79, 70, 229, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    box-shadow: var(--ap-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
   &__name { font-weight: 650; color: var(--ap-text); letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
   &__sub { font-size: 0.72rem; color: var(--ap-text-3); white-space: nowrap; }

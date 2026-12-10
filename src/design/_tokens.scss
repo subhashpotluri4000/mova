@@ -6,12 +6,20 @@
   --ap-topbar-h: 64px;
   --ap-bottomnav-h: 64px;
 
-  // Brand — Indigo
-  --ap-primary: #4f46e5;
-  --ap-primary-600: #4338ca;
-  --ap-primary-700: #3730a3;
-  --ap-primary-100: #e0e7ff;
-  --ap-primary-50: #eef2ff;
+  // Brand — MOVA teal-green (from the logo: deep teal #00222E, green #2FAA67, sky blue #51AACC).
+  // Text-safe shades are a little deeper than the logo so white text and links stay readable.
+  --ap-primary: #0d8a6c;
+  --ap-primary-600: #0b7560;
+  --ap-primary-700: #095e4e;
+  --ap-primary-100: #cdf0e2;
+  --ap-primary-50: #ebf9f3;
+  --ap-brand-green: #2faa67;
+  --ap-brand-blue: #51aacc;
+  --ap-brand-teal: #00222e;
+  --ap-grad: linear-gradient(135deg, #0f9466 0%, #1a83ad 100%);
+  --ap-grad-hover: linear-gradient(135deg, #0c8159 0%, #15739a 100%);
+  --ap-grad-text: linear-gradient(90deg, #0f9466, #1a83ad);
+  --ap-glow: 0 8px 22px -10px rgba(15, 148, 102, 0.65);
 
   // Surfaces — warm white
   --ap-bg: #fafaf9;
@@ -44,7 +52,7 @@
   --ap-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --ap-shadow-md: 0 8px 20px -6px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
   --ap-shadow-lg: 0 24px 48px -12px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.06);
-  --ap-ring: 0 0 0 3px rgba(79, 70, 229, 0.22);
+  --ap-ring: 0 0 0 3px rgba(13, 138, 108, 0.22);
 
   // Motion — short, ease-out, purposeful
   --ap-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -69,11 +77,15 @@
 // ── Dark theme ───────────────────────────────────────────────
 // Set by lib/theme.js on <html data-theme="dark" data-bs-theme="dark">. Only the colors change; layout is the same.
 [data-theme='dark'] {
-  --ap-primary: #6366f1;
-  --ap-primary-600: #818cf8;
-  --ap-primary-700: #a5b4fc;
-  --ap-primary-100: rgba(99, 102, 241, 0.28);
-  --ap-primary-50: rgba(99, 102, 241, 0.16);
+  --ap-primary: #34bf86;
+  --ap-primary-600: #5ccfa0;
+  --ap-primary-700: #8ae0bc;
+  --ap-primary-100: rgba(52, 191, 134, 0.26);
+  --ap-primary-50: rgba(52, 191, 134, 0.14);
+  --ap-grad: linear-gradient(135deg, #1f9e64 0%, #2f8fbb 100%);
+  --ap-grad-hover: linear-gradient(135deg, #25ad6e 0%, #379dca 100%);
+  --ap-grad-text: linear-gradient(90deg, #3cc98b, #5cb6dc);
+  --ap-glow: 0 10px 26px -10px rgba(47, 170, 103, 0.6);
 
   --ap-bg: #0e1116;
   --ap-surface: #161a22;
@@ -97,7 +109,7 @@
   --ap-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
   --ap-shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
   --ap-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.35);
-  --ap-ring: 0 0 0 3px rgba(129, 140, 248, 0.35);
+  --ap-ring: 0 0 0 3px rgba(81, 170, 204, 0.35);
 
   --ap-topbar-bg: rgba(14, 17, 22, 0.82);
   --ap-bottomnav-bg: rgba(22, 26, 34, 0.92);
@@ -114,8 +126,8 @@
   --bs-secondary-color: var(--ap-text-3);
   --bs-secondary-bg: var(--ap-surface-2);
   --bs-tertiary-bg: var(--ap-surface-2);
-  --bs-link-color: #a5b4fc;
-  --bs-link-hover-color: #c7d2fe;
+  --bs-link-color: #6fd3a7;
+  --bs-link-hover-color: #9be3c3;
 
   .form-control, .form-select, .input-group-text {
     background-color: var(--ap-surface-2); border-color: var(--ap-border-strong); color: var(--ap-text);
@@ -125,7 +137,6 @@
   }
   .btn-outline-secondary { --bs-btn-color: var(--ap-text-2); --bs-btn-border-color: var(--ap-border-strong); --bs-btn-hover-bg: var(--ap-surface-3); --bs-btn-hover-color: var(--ap-text); --bs-btn-hover-border-color: var(--ap-border-strong); }
   .modal-content, .dropdown-menu { background-color: var(--ap-surface); color: var(--ap-text-2); border-color: var(--ap-border); }
-  .btn-primary { --bs-btn-bg: #6366f1; --bs-btn-border-color: #6366f1; --bs-btn-hover-bg: #4f46e5; --bs-btn-hover-border-color: #4f46e5; --bs-btn-active-bg: #4338ca; --bs-btn-active-border-color: #4338ca; --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; }
   .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
   .table { --bs-table-color: var(--ap-text-2); --bs-table-bg: transparent; --bs-table-border-color: var(--ap-border); }
   hr { border-color: var(--ap-border); opacity: 1; }
