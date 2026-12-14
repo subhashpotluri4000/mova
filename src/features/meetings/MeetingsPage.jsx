@@ -7,6 +7,7 @@ import { ProjectStatusBadge } from '../../components/ui/Badges'
 import { canCreateMeeting, accessibleMeetings } from '../../lib/meetingRules'
 import { StatusPill, whenLabel, endTime, useMeetingCtx, peopleOf, PeopleStack } from './meetingBits'
 import CreateMeetingModal from './CreateMeetingModal'
+import { useSessionStore } from '../../store/sessionStore'
 
 const TABS = [['all', 'All'], ['live', 'Live now'], ['upcoming', 'Upcoming'], ['past', 'Past']]
 
@@ -38,7 +39,7 @@ function MeetingRow({ m, me, ctx }) {
   )
 }
 
-export default function MeetingsPage() {
+function MeetingsDemo() {
   const { me, ctx } = useMeetingCtx()
   const navigate = useNavigate()
   const [tab, setTab] = useState('all')
@@ -94,6 +95,23 @@ export default function MeetingsPage() {
       )}
 
       {creating && <CreateMeetingModal open initialMode={creating} onClose={() => setCreating(null)} onCreated={(m) => { setCreating(null); navigate(`/meetings/${m.id}`) }} />}
+    </>
+  )
+}
+
+/**
+ * Meetings are still a prototype that runs on sample data in the browser (no video, nothing saved in the database).
+ * Real accounts therefore see a clear "coming soon" note instead of an empty or half-working screen.
+ */
+export default function MeetingsPage() {
+  const real = useSessionStore((s) => s.mode === 'real')
+  if (!real) return <MeetingsDemo />
+  return (
+    <>
+      <PageHeader title="Meetings" subtitle="Video syncs for your projects." />
+      <div className="ap-card p-4">
+        <EmptyState icon={Video} title="Meetings are coming soon" description="Video meetings are not connected yet. For now, use Chat to talk with your team, and your Admin can schedule calls outside MOVA." />
+      </div>
     </>
   )
 }
