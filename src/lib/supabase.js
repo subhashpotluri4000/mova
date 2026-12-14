@@ -1,10 +1,12 @@
 // The one place that talks to Supabase (our database + login service).
-// The URL and the "publishable" key are SAFE to be public: they only identify the project.
+// The address and the "publishable" key come from environment variables (set in Vercel, or in a local .env file),
+// so no key is written in the code. The publishable key is safe to be public: it only identifies the project.
 // What protects the data is the security rules inside the database, not this key.
 // NEVER put the "secret" / "service_role" key in this app.
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL || 'https://uhqeaxjonkdeygwjbzhk.supabase.co'
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_xdUH89LEzLTkuAwOaE5gYQ_y9TwqyT7'
+const url = import.meta.env.VITE_SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+if (!url || !key) throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. Copy .env.example to .env and fill them in (or set them in Vercel).')
 
 export const supabase = createClient(url, key)

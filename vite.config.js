@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: { host: true, port: 5173 },
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.js'], globals: true },
+  test: { env: { VITE_SUPABASE_URL: 'https://test.invalid', VITE_SUPABASE_PUBLISHABLE_KEY: 'test-key' }, environment: 'jsdom', setupFiles: ['./src/test/setup.js'], globals: true },
   css: {
     preprocessorOptions: {
       scss: {
