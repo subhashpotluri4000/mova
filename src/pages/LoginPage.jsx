@@ -69,7 +69,6 @@ export default function LoginPage() {
           <h1>Where your projects <em>move forward.</em></h1>
           <p className="mt-3 mb-0">Your team and your clients, on one live workspace.</p>
         </div>
-        <div className="ap-login__foot">Test version · please don’t use a real password or private information</div>
 
         {/* Floating "live" cards: decoration only, they show what MOVA does */}
         <div className="ap-float" aria-hidden="true">
